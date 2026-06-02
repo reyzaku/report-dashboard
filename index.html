@@ -1,0 +1,3364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Go Mobile | DSP Dashboard</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{font-family:'Inter',sans-serif;box-sizing:border-box;margin:0;padding:0}
+html,body{background:#ECECEC;min-height:100vh}
+:root{--ac:#E8604C;--ac-light:#FDECEA;--ac-mid:#F5B8A9;--bg:#ECECEC;--card:#fff;--border:#F0F0F0;--text:#111;--muted:#888}
+.app{display:none;min-height:100vh}
+/* LOGIN */
+#login-screen{position:fixed;inset:0;background:#ECECEC;display:flex;align-items:center;justify-content:center;z-index:9999;flex-direction:column;gap:0}
+.login-card{background:#fff;border-radius:24px;padding:40px 40px 32px;width:420px;box-shadow:0 8px 40px rgba(0,0,0,.08)}
+.login-input{width:100%;border:1.5px solid #E5E5E5;border-radius:12px;padding:11px 14px;font-size:13.5px;color:#333;outline:none;font-family:Inter,sans-serif;transition:border-color .15s;margin-bottom:10px;display:block}
+.login-input:focus{border-color:var(--ac)}
+.login-btn{width:100%;background:var(--ac);color:#fff;border:none;border-radius:12px;padding:13px;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(232,96,76,.3);transition:opacity .15s;margin-top:4px}
+.login-btn:hover{opacity:.9}
+.demo-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#F5F5F5;border:none;cursor:pointer;font-size:11.5px;color:#555;font-family:Inter,sans-serif;transition:background .15s;text-align:left}
+.demo-pill:hover{background:#EBEBEB}
+.demo-pill .role{font-size:10px;color:#bbb;display:block}
+.client-banner{background:#FEF0EE;border-bottom:1px solid #F5C4BB;padding:7px 20px;display:none;align-items:center;justify-content:space-between}
+.admin-switcher{border:1.5px solid #E5E5E5;border-radius:10px;padding:5px 10px;font-size:12px;color:#555;outline:none;cursor:pointer;background:#fff;font-family:Inter,sans-serif}
+
+/* SIDEBAR */
+.sidebar{width:225px;flex-shrink:0;background:#fff;border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto}
+.nav-logo{display:flex;align-items:center;gap:10px;padding:16px 16px 12px}
+.nav-logo-circle{width:34px;height:34px;background:#111;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.nav-section-label{font-size:10px;font-weight:600;color:#bbb;letter-spacing:.1em;text-transform:uppercase;padding:10px 16px 4px}
+.nav-item{display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:11px;margin:1px 8px;cursor:pointer;font-size:12.5px;font-weight:500;color:#666;transition:all .15s;user-select:none}
+.nav-item:hover{background:#F8F8F8;color:#111}
+.nav-item.active{background:#FEF0EE;color:var(--ac)}
+.nav-item.active .ni{color:var(--ac)}
+.ni{width:15px;height:15px;flex-shrink:0;opacity:.7}
+.nav-item.active .ni{opacity:1}
+.nav-divider{height:1px;background:var(--border);margin:8px 16px}
+.sidebar-bottom{padding:12px 12px 16px;margin-top:auto}
+.sidebar-user{display:flex;align-items:center;gap:9px;padding:10px 10px;border-radius:12px;background:#F8F8F8;cursor:pointer}
+
+/* MAIN */
+.main-area{flex:1;min-width:0;display:flex;flex-direction:column}
+.top-header{background:#fff;border-bottom:1px solid var(--border);padding:0 20px;height:58px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;gap:12px}
+.header-left{display:flex;align-items:center;gap:12px}
+.page-title{font-size:15px;font-weight:700;color:#111;white-space:nowrap}
+.breadcrumb{font-size:11px;color:#bbb;white-space:nowrap}
+.header-right{display:flex;align-items:center;gap:8px}
+.date-range-group{display:flex;gap:2px;background:#F5F5F5;border-radius:10px;padding:3px}
+.date-btn{padding:5px 11px;border-radius:7px;font-size:11.5px;font-weight:500;border:none;cursor:pointer;color:#666;background:transparent;transition:all .15s}
+.date-btn:hover{color:#111}
+.date-btn.active{background:#fff;color:#111;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.header-icon-btn{width:34px;height:34px;background:#F5F5F5;border-radius:10px;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#666;transition:background .15s;position:relative}
+.header-icon-btn:hover{background:#EBEBEB;color:#111}
+.notif-dot{position:absolute;top:7px;right:7px;width:6px;height:6px;background:var(--ac);border-radius:50%;border:1.5px solid #fff}
+.search-wrap{display:flex;align-items:center;gap:7px;background:#F5F5F5;border-radius:10px;padding:7px 12px;min-width:160px}
+.search-input{background:none;border:none;outline:none;font-size:12px;color:#333;width:100%;font-family:Inter,sans-serif}
+.search-input::placeholder{color:#bbb}
+
+/* CONTENT */
+.content-area{flex:1;padding:16px;overflow-y:auto}
+.page{display:none}.page.active{display:block}
+
+/* CARDS */
+.card{background:#fff;border-radius:18px;padding:18px}
+.card-sm{background:#fff;border-radius:14px;padding:14px}
+
+/* KPI GRID */
+.kpi-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:10px}
+.kpi-card{background:#fff;border-radius:16px;padding:14px 16px}
+.kpi-label{font-size:10.5px;color:#999;font-weight:500;margin-bottom:6px}
+.kpi-value{font-size:22px;font-weight:800;color:#111;letter-spacing:-0.5px;line-height:1}
+.kpi-trend{font-size:10.5px;font-weight:600;margin-top:5px}
+.trend-up{color:#16A34A}.trend-down{color:#DC2626}.trend-flat{color:#888}
+
+/* BADGES */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;font-size:10.5px;font-weight:600;white-space:nowrap}
+.badge::before{content:'';width:5px;height:5px;border-radius:50%;background:currentColor;flex-shrink:0}
+.badge-active{background:#DCFCE7;color:#16A34A}
+.badge-paused{background:#FEF3C7;color:#D97706}
+.badge-ended{background:#F3F4F6;color:#6B7280}
+.badge-pending{background:#EDE9FE;color:#7C3AED}
+
+/* TABLES */
+.table-wrap{overflow-x:auto}
+table.dt{width:100%;border-collapse:collapse;font-size:12.5px}
+table.dt thead th{text-align:left;padding:9px 12px;font-size:10.5px;font-weight:600;color:#999;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--border);cursor:pointer;white-space:nowrap;user-select:none}
+table.dt thead th:hover{color:#555}
+table.dt tbody tr{border-bottom:1px solid var(--border);transition:background .1s;cursor:pointer}
+table.dt tbody tr:hover{background:#FAFAFA}
+table.dt tbody tr:last-child{border-bottom:none}
+table.dt tbody td{padding:10px 12px;color:#333;font-size:12.5px}
+th.sort-asc::after{content:' ↑';color:var(--ac)}
+th.sort-desc::after{content:' ↓';color:var(--ac)}
+
+/* PACING BAR */
+.pacing-wrap{display:flex;align-items:center;gap:6px}
+.pacing-bar{background:#F0F0F0;border-radius:999px;height:4px;width:64px;overflow:hidden}
+.pacing-fill{height:100%;border-radius:999px}
+
+/* BUTTONS */
+.btn{padding:8px 16px;border-radius:999px;font-size:12px;font-weight:600;border:none;cursor:pointer;transition:opacity .15s;white-space:nowrap}
+.btn-primary{background:var(--ac);color:#fff;box-shadow:0 3px 10px rgba(232,96,76,.28)}
+.btn-primary:hover{opacity:.9}
+.btn-secondary{background:#F5F5F5;color:#333}
+.btn-secondary:hover{background:#EBEBEB}
+.btn-sm{padding:5px 12px;font-size:11.5px}
+
+/* FILTER TABS */
+.filter-tabs{display:flex;gap:2px;background:#F5F5F5;border-radius:10px;padding:3px;display:inline-flex}
+.ftab{padding:5px 13px;border-radius:7px;font-size:12px;font-weight:500;cursor:pointer;border:none;color:#777;background:transparent;transition:all .15s}
+.ftab:hover{color:#333}
+.ftab.active{background:#fff;color:#111;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+
+/* SLIDE PANEL */
+.panel-overlay{position:fixed;inset:0;background:rgba(0,0,0,.2);z-index:999;display:none}
+.panel-overlay.open{display:block}
+.slide-panel{position:fixed;top:0;right:-500px;width:480px;height:100vh;background:#fff;z-index:1000;box-shadow:-4px 0 30px rgba(0,0,0,.12);transition:right .28s cubic-bezier(.4,0,.2,1);overflow-y:auto}
+.slide-panel.open{right:0}
+
+/* NOTIFICATION PANEL */
+.notif-panel{position:fixed;top:66px;right:16px;width:300px;background:#fff;border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.12);z-index:500;display:none}
+.notif-panel.open{display:block}
+.notif-item{display:flex;gap:10px;padding:12px 14px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .1s}
+.notif-item:hover{background:#FAFAFA}
+.notif-item:last-child{border-bottom:none}
+.notif-dot-icon{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:4px}
+
+/* HEATMAP */
+.heatmap-cell{width:20px;height:15px;border-radius:3px;cursor:pointer;transition:transform .1s}
+.heatmap-cell:hover{transform:scale(1.3);z-index:2;position:relative}
+
+/* 2/3-col grids */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.grid-65{display:grid;grid-template-columns:1.8fr 1fr;gap:10px}
+.grid-35{display:grid;grid-template-columns:1fr 1.8fr;gap:10px}
+
+/* FORM */
+.form-group{margin-bottom:14px}
+.form-label{font-size:11.5px;font-weight:600;color:#555;margin-bottom:5px;display:block}
+.form-input{width:100%;border:1px solid #E5E5E5;border-radius:10px;padding:8px 12px;font-size:13px;color:#333;outline:none;font-family:Inter,sans-serif;transition:border-color .15s}
+.form-input:focus{border-color:var(--ac)}
+.form-select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23999'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#DDD;border-radius:3px}
+
+/* SECTION HEADER */
+.sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.sec-title{font-size:13px;font-weight:700;color:#111}
+
+/* SELECT */
+select.form-control{border:1px solid #E5E5E5;border-radius:8px;padding:6px 10px;font-size:12px;color:#555;outline:none;cursor:pointer;background:#fff;font-family:Inter,sans-serif}
+
+/* METRIC ROW */
+.mrow{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:12.5px}
+.mrow:last-child{border-bottom:none}
+
+/* CHART CONTAINER */
+.chart-box{position:relative}
+
+/* TAG */
+.tag{display:inline-flex;align-items:center;background:#F5F5F5;border-radius:6px;padding:2px 7px;font-size:10.5px;color:#555;font-weight:500}
+
+@media(max-width:1100px){.kpi-grid{grid-template-columns:repeat(3,1fr)}}
+/* UPLOAD ZONE */
+.upload-zone{border:2px dashed #E5E5E5;border-radius:14px;padding:32px 20px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s;user-select:none}
+.upload-zone:hover,.upload-zone.drag-over{border-color:var(--ac);background:var(--ac-light)}
+.upload-zone.has-data{border-color:#16A34A;background:#F0FDF4;border-style:solid}
+.uz-icon{width:44px;height:44px;background:#F5F5F5;border-radius:12px;display:flex;align-items:center;justify-content:center;margin:0 auto 10px}
+.prog-bg{background:#F0F0F0;border-radius:999px;height:8px;overflow:hidden;margin-top:8px}
+.prog-fill{height:100%;border-radius:999px;transition:width .6s ease}
+.stat-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:12.5px}
+.stat-row:last-child{border-bottom:none}
+.live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#16A34A;margin-right:5px;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.badge-archived{background:#F3F4F6;color:#9CA3AF}
+.client-archived-row td{opacity:.55}
+</style>
+</head>
+<body>
+<!-- ═══════════ LOGIN SCREEN ═══════════ -->
+<div id="login-screen">
+  <div class="login-card">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:28px">
+      <div style="width:40px;height:40px;background:#111;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+        <span style="color:#fff;font-size:14px;font-weight:700">Nº</span>
+      </div>
+      <div>
+        <div style="font-size:14px;font-weight:700;color:#111">Go Mobile DSP</div>
+        <div style="font-size:11px;color:#aaa">Client Reporting Portal</div>
+      </div>
+    </div>
+    <div style="font-size:22px;font-weight:800;color:#111;margin-bottom:4px">Sign in</div>
+    <div style="font-size:13px;color:#aaa;margin-bottom:24px">Access your campaign reporting dashboard</div>
+    <input class="login-input" type="email" id="login-email" placeholder="Email address" onkeydown="if(event.key==='Enter')login()">
+    <input class="login-input" type="password" id="login-password" placeholder="Password" onkeydown="if(event.key==='Enter')login()">
+    <div id="login-error" style="font-size:12px;color:#DC2626;margin-bottom:8px;min-height:16px"></div>
+    <button class="login-btn" onclick="login()">Sign In</button>
+    <div style="margin-top:24px;padding-top:20px;border-top:1px solid #F0F0F0">
+      <div style="font-size:11px;font-weight:600;color:#bbb;text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px">Demo accounts — click to fill</div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <button class="demo-pill" onclick="fillLogin('admin@gomobile.com.au','admin123')">
+          <div style="width:24px;height:24px;background:#111;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0"><span style="color:#fff;font-size:9px;font-weight:700">Nº</span></div>
+          <div><div style="font-weight:600">admin@gomobile.com.au</div><span class="role">Agency Admin — sees all clients</span></div>
+        </button>
+        <button class="demo-pill" onclick="fillLogin('client@techcorp.com.au','tech2025')">
+          <div style="width:24px;height:24px;background:#E8604C;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0"><span style="color:#fff;font-size:9px;font-weight:700">TC</span></div>
+          <div><div style="font-weight:600">client@techcorp.com.au</div><span class="role">TechCorp Australia — sees own campaigns only</span></div>
+        </button>
+        <button class="demo-pill" onclick="fillLogin('client@retailbrand.com.au','retail2025')">
+          <div style="width:24px;height:24px;background:#7C3AED;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0"><span style="color:#fff;font-size:9px;font-weight:700">RB</span></div>
+          <div><div style="font-weight:600">client@retailbrand.com.au</div><span class="role">RetailBrand — sees own campaigns only</span></div>
+        </button>
+        <button class="demo-pill" onclick="fillLogin('client@financegroup.com.au','finance2025')">
+          <div style="width:24px;height:24px;background:#16A34A;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0"><span style="color:#fff;font-size:9px;font-weight:700">FG</span></div>
+          <div><div style="font-weight:600">client@financegroup.com.au</div><span class="role">Finance Group — sees own campaigns only</span></div>
+        </button>
+      </div>
+    </div>
+  </div>
+  <div style="margin-top:20px;font-size:11px;color:#bbb">Powered by Go Mobile DSP Platform · v2.4</div>
+</div>
+
+<div class="app" id="app">
+
+<!-- ═══════════ SIDEBAR ═══════════ -->
+<aside class="sidebar">
+  <div class="nav-logo">
+    <div class="nav-logo-circle"><span style="color:#fff;font-size:12px;font-weight:700;">Nº</span></div>
+    <div><div style="font-size:13px;font-weight:700;color:#111;line-height:1.2">Go Mobile</div><div style="font-size:10.5px;color:#bbb;line-height:1.2">DSP Platform</div></div>
+  </div>
+  <div class="nav-divider"></div>
+  <div class="admin-only" style="padding:0 8px 8px">
+    <button onclick="openNewClientModal()" style="width:100%;background:var(--ac);color:#fff;border:none;border-radius:11px;padding:9px 12px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:Inter,sans-serif;display:flex;align-items:center;gap:8px;transition:opacity .15s;box-shadow:0 3px 10px rgba(232,96,76,.25)" onmouseover="this.style.opacity='.88'" onmouseout="this.style.opacity='1'">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="8" y1="2" x2="8" y2="14"/><line x1="2" y1="8" x2="14" y2="8"/></svg>
+      New Client
+    </button>
+  </div>
+  <div class="nav-section-label">Main</div>
+  <div class="nav-item active" data-page="overview" onclick="navigate('overview')">
+    <svg class="ni" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="1" y="1" width="6" height="6" rx="1.5"/><rect x="9" y="1" width="6" height="6" rx="1.5"/><rect x="1" y="9" width="6" height="6" rx="1.5"/><rect x="9" y="9" width="6" height="6" rx="1.5"/></svg>
+    Overview
+  </div>
+  <div class="nav-item" data-page="campaigns" onclick="navigate('campaigns')">
+    <svg class="ni" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 4h12M2 8h8M2 12h10"/></svg>
+    Campaigns
+    <span id="nav-campaign-count" style="margin-left:auto;background:#F0F0F0;color:#888;font-size:10px;font-weight:600;padding:1px 6px;border-radius:999px;">8</span>
+  </div>
+  <div class="nav-item" data-page="creatives" onclick="navigate('creatives')">
+    <svg class="ni" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="1" y="3" width="14" height="10" rx="2"/><path d="M5 10l2.5-3 2 2.5 1.5-2 2 2.5"/></svg>
+    Creatives
+  </div>
+  <div class="nav-divider"></div>
+  <div class="nav-item admin-only" data-page="reports" onclick="navigate('reports')">
+    <svg class="ni" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 12V6l4-4h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/><path d="M6 2v4H2M5 9h6M5 12h4"/></svg>
+    Reports
+  </div>
+  <div class="nav-item" data-page="settings" onclick="navigate('settings')">
+    <svg class="ni" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="2.5"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.05 3.05l1.41 1.41M11.54 11.54l1.41 1.41M3.05 12.95l1.41-1.41M11.54 4.46l1.41-1.41"/></svg>
+    Settings
+  </div>
+  <div class="sidebar-bottom">
+    <div class="sidebar-user" style="margin-bottom:8px">
+      <div id="sidebar-avatar" style="width:28px;height:28px;border-radius:50%;background:#E8604C;display:flex;align-items:center;justify-content:center;flex-shrink:0"><span id="sidebar-initials" style="color:#fff;font-size:10px;font-weight:700"></span></div>
+      <div style="min-width:0;flex:1">
+        <div id="sidebar-name" style="font-size:12px;font-weight:600;color:#111;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div>
+        <div id="sidebar-role" style="font-size:10px;color:#aaa"></div>
+      </div>
+    </div>
+    <button onclick="logout()" style="width:100%;background:none;border:1px solid #F0F0F0;border-radius:10px;padding:7px;font-size:12px;color:#888;cursor:pointer;font-family:Inter,sans-serif;display:flex;align-items:center;justify-content:center;gap:6px;transition:background .15s" onmouseover="this.style.background='#F8F8F8'" onmouseout="this.style.background='none'">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16,17 21,12 16,7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      Sign Out
+    </button>
+  </div>
+</aside>
+
+<!-- ═══════════ MAIN ═══════════ -->
+<div class="main-area">
+
+  <!-- HEADER -->
+  <header class="top-header">
+    <div class="header-left">
+      <div>
+        <div class="page-title" id="page-title">Overview</div>
+        <div class="breadcrumb" id="page-breadcrumb">Go Mobile DSP · All Campaigns</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="date-range-group">
+        <button class="date-btn" onclick="setDateRange('7D',this)">7D</button>
+        <button class="date-btn active" onclick="setDateRange('30D',this)">30D</button>
+        <button class="date-btn" onclick="setDateRange('90D',this)">90D</button>
+      </div>
+      <div class="search-wrap">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="#bbb" stroke-width="2" stroke-linecap="round"><circle cx="5.5" cy="5.5" r="4"/><line x1="9" y1="9" x2="12.5" y2="12.5"/></svg>
+        <input class="search-input" placeholder="Search..." id="global-search" oninput="globalSearch(this.value)">
+      </div>
+      <button class="header-icon-btn" onclick="toggleNotif()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <div class="notif-dot"></div>
+      </button>
+    </div>
+  </header>
+
+  <!-- ADMIN CLIENT SWITCHER BANNER -->
+  <div class="client-banner" id="client-banner">
+    <div style="display:flex;align-items:center;gap:8px">
+      <div id="banner-dot" style="width:8px;height:8px;border-radius:50%;background:var(--ac)"></div>
+      <span id="banner-text" style="font-size:12.5px;font-weight:600;color:#111"></span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <span style="font-size:11.5px;color:#888">Switch client view:</span>
+      <select class="admin-switcher" id="client-switcher" onchange="adminSwitchClient(this.value)">
+        <option value="">All Clients (Admin)</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- CONTENT AREA -->
+  <div class="content-area">
+
+    <!-- ═══ PAGE: OVERVIEW ═══ -->
+    <section id="page-overview" class="page active">
+      <div class="kpi-grid" id="kpi-cards"></div>
+      <div class="grid-65" style="margin-bottom:10px">
+        <div class="card">
+          <div class="sec-head">
+            <div class="sec-title">Spend vs Budget Pacing</div>
+            <select class="form-control" onchange="updateSpendChart(this.value)">
+              <option value="spend">Spend</option>
+              <option value="impressions">Impressions</option>
+              <option value="clicks">Clicks</option>
+            </select>
+          </div>
+          <div class="chart-box" style="height:200px"><canvas id="chart-spend"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="sec-head"><div class="sec-title">Device Split</div></div>
+          <div class="chart-box" style="height:160px"><canvas id="chart-device-overview"></canvas></div>
+          <div id="device-legend" style="margin-top:10px"></div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="sec-head">
+            <div class="sec-title">Top Campaigns</div>
+            <span onclick="navigate('campaigns')" style="font-size:11.5px;color:var(--ac);cursor:pointer;font-weight:600">View all →</span>
+          </div>
+          <div id="top-campaigns-wrap"></div>
+        </div>
+        <div class="card">
+          <div class="sec-head">
+            <div class="sec-title">Dayparting Heatmap</div>
+            <div style="font-size:10.5px;color:#bbb">Impressions by hour · last 30D</div>
+          </div>
+          <div id="heatmap-wrap"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ PAGE: CAMPAIGNS ═══ -->
+    <section id="page-campaigns" class="page">
+      <div class="card" style="margin-bottom:10px;padding:14px 18px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <div style="display:flex;gap:20px">
+            <div id="cmp-stat-active" style="text-align:center"></div>
+            <div id="cmp-stat-spend" style="text-align:center"></div>
+            <div id="cmp-stat-impr" style="text-align:center"></div>
+            <div id="cmp-stat-pacing" style="text-align:center"></div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <div class="filter-tabs" id="cmp-filter-tabs">
+              <button class="ftab active" onclick="filterCampaigns('all',this)">All</button>
+              <button class="ftab" onclick="filterCampaigns('active',this)">Active</button>
+              <button class="ftab" onclick="filterCampaigns('paused',this)">Paused</button>
+              <button class="ftab" onclick="filterCampaigns('ended',this)">Ended</button>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="openNewCampaignModal()">+ New Campaign</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="table-wrap" id="campaigns-table-wrap"></div>
+      </div>
+    </section>
+
+    <!-- ═══ PAGE: CREATIVES ═══ -->
+    <section id="page-creatives" class="page">
+      <div class="card" style="margin-bottom:10px;padding:12px 18px">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+          <div class="filter-tabs">
+            <button class="ftab active" onclick="filterCreatives('all',this)">All</button>
+            <button class="ftab" onclick="filterCreatives('Banner',this)">Banner</button>
+            <button class="ftab" onclick="filterCreatives('Video',this)">Video</button>
+            <button class="ftab" onclick="filterCreatives('Native',this)">Native</button>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <select class="form-control" id="creative-campaign-filter" onchange="renderCreatives()">
+              <option value="all">All Campaigns</option>
+            </select>
+            <button class="btn btn-primary btn-sm">+ Upload Creative</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="table-wrap" id="creatives-table-wrap"></div>
+      </div>
+    </section>
+
+    <!-- ═══ PAGE: AUDIENCE ═══ -->
+    <section id="page-audience" class="page">
+      <div class="grid-65">
+        <div class="card">
+          <div class="sec-head"><div class="sec-title">Audience Segment Performance</div></div>
+          <div class="table-wrap" id="audience-table-wrap"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div class="card">
+            <div class="sec-head"><div class="sec-title">Age Breakdown</div></div>
+            <div class="chart-box" style="height:150px"><canvas id="chart-age"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="sec-head"><div class="sec-title">Gender Split</div></div>
+            <div class="chart-box" style="height:120px"><canvas id="chart-gender"></canvas></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ PAGE: INVENTORY ═══ -->
+    <section id="page-inventory" class="page">
+      <div class="card" style="margin-bottom:10px;padding:12px 18px">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <div class="filter-tabs">
+            <button class="ftab active" onclick="filterInventory('all',this)">All Exchanges</button>
+            <button class="ftab" onclick="filterInventory('Xandr',this)">Xandr</button>
+            <button class="ftab" onclick="filterInventory('Google AdX',this)">Google AdX</button>
+            <button class="ftab" onclick="filterInventory('Other',this)">Other</button>
+          </div>
+          <div style="font-size:11.5px;color:#bbb;margin-left:auto">Brand Safety: <span style="color:#16A34A;font-weight:600">95+ Safe</span> · <span style="color:#D97706;font-weight:600">80–94 Review</span> · <span style="color:#DC2626;font-weight:600">&lt;80 Risk</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="table-wrap" id="inventory-table-wrap"></div>
+      </div>
+    </section>
+
+    <!-- ═══ PAGE: GEO & DEVICE ═══ -->
+    <section id="page-geo" class="page">
+      <div class="card" style="margin-bottom:10px;padding:10px 16px">
+        <div class="filter-tabs">
+          <button class="ftab active" onclick="switchGeoTab('geography',this)">Geography</button>
+          <button class="ftab" onclick="switchGeoTab('device',this)">Device & OS</button>
+        </div>
+      </div>
+      <div id="geo-geography">
+        <div class="grid-65">
+          <div class="card">
+            <div class="sec-head"><div class="sec-title">Performance by Country</div></div>
+            <div class="table-wrap" id="geo-table-wrap"></div>
+          </div>
+          <div class="card">
+            <div class="sec-head"><div class="sec-title">Impressions by Country</div></div>
+            <div class="chart-box" style="height:300px"><canvas id="chart-geo-bar"></canvas></div>
+          </div>
+        </div>
+      </div>
+      <div id="geo-device" style="display:none">
+        <div class="grid-3">
+          <div class="card">
+            <div class="sec-head"><div class="sec-title">Device Type</div></div>
+            <div class="chart-box" style="height:200px"><canvas id="chart-device-type"></canvas></div>
+            <div id="legend-device-type" style="margin-top:10px"></div>
+          </div>
+          <div class="card">
+            <div class="sec-head"><div class="sec-title">Operating System</div></div>
+            <div class="chart-box" style="height:200px"><canvas id="chart-os"></canvas></div>
+            <div id="legend-os" style="margin-top:10px"></div>
+          </div>
+          <div class="card">
+            <div class="sec-head"><div class="sec-title">Browser</div></div>
+            <div class="chart-box" style="height:200px"><canvas id="chart-browser"></canvas></div>
+            <div id="legend-browser" style="margin-top:10px"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ PAGE: CAMPAIGN DETAIL ═══ -->
+    <section id="page-campaign-detail" class="page">
+
+      <!-- Header bar -->
+      <div class="card" style="margin-bottom:10px;padding:14px 20px">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <button onclick="navigate('campaigns')" class="btn btn-secondary btn-sm" style="display:flex;align-items:center;gap:5px;flex-shrink:0">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 1L3 6l5 5"/></svg>
+            Campaigns
+          </button>
+          <div style="flex:1;min-width:0">
+            <div id="cd-name" style="font-size:15px;font-weight:800;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+            <div id="cd-meta" style="font-size:11.5px;color:#888;margin-top:2px"></div>
+          </div>
+          <div id="cd-badge" style="flex-shrink:0"></div>
+          <div id="cd-actions" style="display:flex;gap:8px;flex-shrink:0"></div>
+        </div>
+      </div>
+
+      <!-- Sub-nav tabs -->
+      <div class="card" style="margin-bottom:10px;padding:10px 16px">
+        <div class="filter-tabs" id="cd-tabs">
+          <button class="ftab active" onclick="switchCampaignTab('overview',this)">Overview</button>
+          <button class="ftab" onclick="switchCampaignTab('report',this)">Report Data</button>
+          <button class="ftab" onclick="switchCampaignTab('audience',this)">Audience</button>
+          <button class="ftab" onclick="switchCampaignTab('inventory',this)">Inventory</button>
+          <button class="ftab" onclick="switchCampaignTab('geodevice',this)">Geo & Device</button>
+        </div>
+      </div>
+
+      <!-- ── Overview tab ── -->
+      <div id="cd-tab-overview">
+        <div id="cd-kpis" style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px"></div>
+        <div class="grid-65" style="margin-bottom:10px">
+          <div class="card">
+            <div class="sec-head">
+              <div class="sec-title">Daily Performance</div>
+              <select class="form-control" id="cd-perf-metric" onchange="renderCdPerfChart()">
+                <option value="spend">Spend</option><option value="impr">Impressions</option>
+                <option value="clicks">Clicks</option><option value="conv">Conversions</option>
+              </select>
+            </div>
+            <div class="chart-box" style="height:200px"><canvas id="cd-chart-perf"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="sec-head"><div class="sec-title">Flight Details</div></div>
+            <div id="cd-flight"></div>
+            <div id="cd-pacing-wrap" style="margin-top:14px"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="sec-head"><div class="sec-title">Creatives</div></div>
+          <div class="table-wrap" id="cd-creatives-wrap"></div>
+        </div>
+      </div>
+
+      <!-- ── Report Data tab ── -->
+      <div id="cd-tab-report" style="display:none">
+        <!-- Pending (client, no data) -->
+        <div id="cd-report-pending" style="display:none">
+          <div class="card" style="padding:56px 32px;text-align:center">
+            <div style="width:56px;height:56px;background:#F5F5F5;border-radius:16px;display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/></svg>
+            </div>
+            <div style="font-size:16px;font-weight:700;color:#111;margin-bottom:8px">Report Pending</div>
+            <div style="font-size:13px;color:#aaa;max-width:380px;margin:0 auto;line-height:1.7">Your campaign report will appear here once your campaign manager uploads the data.</div>
+          </div>
+        </div>
+        <!-- Upload (admin, no data yet) -->
+        <div id="cd-report-upload" style="display:none">
+          <div class="card" style="margin-bottom:10px">
+            <div class="upload-zone" id="cd-xlsx-zone"
+              onclick="document.getElementById('cd-xlsx-input').click()"
+              ondragover="event.preventDefault();this.classList.add('drag-over')"
+              ondragleave="this.classList.remove('drag-over')"
+              ondrop="cdHandleXLSXDrop(event)" style="padding:40px 20px">
+              <div class="uz-icon" style="width:52px;height:52px;border-radius:14px">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="1.8" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+              </div>
+              <div style="font-size:14px;font-weight:700;color:#333;margin-bottom:6px">Drop your Google Sheet export here</div>
+              <div style="font-size:12px;color:#aaa;margin-bottom:12px">Download as <strong style="color:#555">.xlsx</strong> from Google Sheets · All tabs imported automatically</div>
+              <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap">
+                <span class="tag">Daily Statistics</span><span class="tag">Gender</span><span class="tag">Age</span>
+                <span class="tag">Locations</span><span class="tag">Interests</span><span class="tag">Publishers</span>
+              </div>
+            </div>
+            <input type="file" id="cd-xlsx-input" accept=".xlsx,.csv" style="display:none" onchange="cdHandleFile(this)">
+          </div>
+          <div style="text-align:center;font-size:11.5px;color:#bbb">Supports <strong style="color:#555">.xlsx</strong> (all sheets) or <strong style="color:#555">.csv</strong> (daily stats only)</div>
+        </div>
+        <!-- Data view (once uploaded) -->
+        <div id="cd-report-data" style="display:none">
+          <div class="card" style="margin-bottom:10px;padding:14px 20px">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+              <div>
+                <div id="cd-report-title" style="font-size:15px;font-weight:800;color:#111"></div>
+                <div id="cd-report-meta" style="font-size:11.5px;color:#aaa;margin-top:2px"></div>
+              </div>
+              <div style="display:flex;gap:8px" id="cd-report-admin-actions"></div>
+            </div>
+          </div>
+          <div id="cd-report-kpis" style="display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:10px"></div>
+          <div class="grid-65" style="margin-bottom:10px">
+            <div class="card">
+              <div class="sec-head">
+                <div class="sec-title">Daily Performance</div>
+                <select class="form-control" id="cd-daily-metric" onchange="updateCdDailyChart()">
+                  <option value="sessions">Sessions</option><option value="impressions">Impressions</option>
+                  <option value="clicks">Clicks</option><option value="reach">Reach</option>
+                  <option value="spend">Spend (IDR)</option><option value="ctr">CTR %</option><option value="cr">CR %</option>
+                </select>
+              </div>
+              <div class="chart-box" style="height:220px"><canvas id="cd-chart-daily"></canvas></div>
+            </div>
+            <div class="card">
+              <div class="sec-head"><div class="sec-title">Budget & KPI Progress</div></div>
+              <div id="cd-report-progress"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="sec-head">
+              <div class="sec-title">Daily Statistics</div>
+              <div id="cd-daily-badge" style="font-size:11px;color:#16A34A;font-weight:600"></div>
+            </div>
+            <div class="table-wrap" id="cd-daily-table"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Audience tab ── -->
+      <div id="cd-tab-audience" style="display:none">
+        <div id="cd-audience-content"></div>
+      </div>
+
+      <!-- ── Inventory tab ── -->
+      <div id="cd-tab-inventory" style="display:none">
+        <div class="card" style="margin-bottom:10px;padding:12px 18px">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <div class="filter-tabs" id="cd-inv-tabs">
+              <button class="ftab active" onclick="cdFilterInventory('all',this)">All Exchanges</button>
+              <button class="ftab" onclick="cdFilterInventory('Xandr',this)">Xandr</button>
+              <button class="ftab" onclick="cdFilterInventory('Google AdX',this)">Google AdX</button>
+              <button class="ftab" onclick="cdFilterInventory('Other',this)">Other</button>
+            </div>
+            <div style="font-size:11.5px;color:#bbb;margin-left:auto">Brand Safety: <span style="color:#16A34A;font-weight:600">95+ Safe</span> · <span style="color:#D97706;font-weight:600">80–94 Review</span></div>
+          </div>
+        </div>
+        <div class="card"><div class="table-wrap" id="cd-inventory-wrap"></div></div>
+      </div>
+
+      <!-- ── Geo & Device tab ── -->
+      <div id="cd-tab-geodevice" style="display:none">
+        <div class="card" style="margin-bottom:10px;padding:10px 16px">
+          <div class="filter-tabs">
+            <button class="ftab active" onclick="cdSwitchGeo('geography',this)">Geography</button>
+            <button class="ftab" onclick="cdSwitchGeo('device',this)">Device & OS</button>
+          </div>
+        </div>
+        <div id="cd-geo-geography">
+          <div class="grid-65">
+            <div class="card">
+              <div class="sec-head"><div class="sec-title">Performance by Country</div></div>
+              <div class="table-wrap" id="cd-geo-table"></div>
+            </div>
+            <div class="card">
+              <div class="sec-head"><div class="sec-title">Impressions by Country</div></div>
+              <div class="chart-box" style="height:300px"><canvas id="cd-chart-geo"></canvas></div>
+            </div>
+          </div>
+        </div>
+        <div id="cd-geo-device" style="display:none">
+          <div class="grid-3">
+            <div class="card">
+              <div class="sec-head"><div class="sec-title">Device Type</div></div>
+              <div class="chart-box" style="height:200px"><canvas id="cd-chart-device"></canvas></div>
+              <div id="cd-legend-device" style="margin-top:10px"></div>
+            </div>
+            <div class="card">
+              <div class="sec-head"><div class="sec-title">Operating System</div></div>
+              <div class="chart-box" style="height:200px"><canvas id="cd-chart-os"></canvas></div>
+              <div id="cd-legend-os" style="margin-top:10px"></div>
+            </div>
+            <div class="card">
+              <div class="sec-head"><div class="sec-title">Browser</div></div>
+              <div class="chart-box" style="height:200px"><canvas id="cd-chart-browser"></canvas></div>
+              <div id="cd-legend-browser" style="margin-top:10px"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ═══ PAGE: CAMPAIGN REPORT ═══ -->
+    <section id="page-campaign-report" class="page">
+
+      <!-- Admin: client selector bar -->
+      <div id="cr-client-select-bar" style="display:none;margin-bottom:10px">
+        <div class="card" style="padding:14px 20px">
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+            <span style="font-size:12.5px;font-weight:600;color:#555;white-space:nowrap">Report for:</span>
+            <select class="form-control" id="cr-client-selector" onchange="onCrClientChange()" style="min-width:220px;font-size:13px">
+              <option value="">— Select a client account —</option>
+            </select>
+            <span id="cr-has-data-badge" style="display:none;font-size:11px;font-weight:600;color:#16A34A;background:#DCFCE7;padding:3px 10px;border-radius:999px"><span class="live-dot" style="width:5px;height:5px;margin-right:3px"></span>Data uploaded</span>
+            <span id="cr-no-data-badge" style="display:none;font-size:11px;color:#888">No data yet — upload CSV below</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Client: pending state (no data uploaded yet) -->
+      <div id="cr-pending-section" style="display:none">
+        <div class="card" style="padding:56px 32px;text-align:center">
+          <div style="width:56px;height:56px;background:#F5F5F5;border-radius:16px;display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/></svg>
+          </div>
+          <div style="font-size:16px;font-weight:700;color:#111;margin-bottom:8px">Campaign Report Pending</div>
+          <div style="font-size:13px;color:#aaa;max-width:380px;margin:0 auto;line-height:1.7">Your campaign report will appear here once your campaign manager uploads the data. You'll have full access to daily stats, charts, and breakdowns.</div>
+        </div>
+      </div>
+
+      <!-- Upload state (admin only — shown when client selected but no data) -->
+      <div id="cr-upload-section" style="display:none">
+        <div class="grid-2" style="margin-bottom:10px">
+          <div class="card">
+            <div class="sec-head"><div class="sec-title">Daily Statistics CSV</div></div>
+            <div class="upload-zone" id="daily-upload-zone"
+              onclick="document.getElementById('daily-csv-input').click()"
+              ondragover="event.preventDefault();this.classList.add('drag-over')"
+              ondragleave="this.classList.remove('drag-over')"
+              ondrop="handleDrop(event,'daily')">
+              <div class="uz-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              </div>
+              <div style="font-size:13px;font-weight:600;color:#333;margin-bottom:4px">Drop CSV file here</div>
+              <div style="font-size:11.5px;color:#bbb">or click to browse · Columns: Day, Reach, Impressions, Clicks, CTR, Session, CR, CPS, Spend</div>
+            </div>
+            <input type="file" id="daily-csv-input" accept=".csv" style="display:none" onchange="handleFileInput(this,'daily')">
+          </div>
+          <div class="card">
+            <div class="sec-head"><div class="sec-title">Breakdown CSV <span style="font-size:10.5px;color:#bbb;font-weight:400">(Age, Gender, Device, etc.)</span></div></div>
+            <div class="upload-zone" id="breakdown-upload-zone"
+              onclick="document.getElementById('breakdown-csv-input').click()"
+              ondragover="event.preventDefault();this.classList.add('drag-over')"
+              ondragleave="this.classList.remove('drag-over')"
+              ondrop="handleDrop(event,'breakdown')">
+              <div class="uz-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M6 20v-2a6 6 0 0 1 12 0v2"/></svg>
+              </div>
+              <div style="font-size:13px;font-weight:600;color:#333;margin-bottom:4px">Drop breakdown CSV here</div>
+              <div style="font-size:11.5px;color:#bbb">Supports Age / Gender / Device / Region breakdowns</div>
+            </div>
+            <input type="file" id="breakdown-csv-input" accept=".csv" style="display:none" onchange="handleFileInput(this,'breakdown')">
+          </div>
+        </div>
+        <!-- Format hint -->
+        <div class="card" style="padding:14px 18px">
+          <div style="font-size:11.5px;font-weight:600;color:#bbb;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px">Expected CSV Format — Daily Stats</div>
+          <div style="font-family:monospace;font-size:11px;color:#555;background:#F8F8F8;border-radius:8px;padding:10px 12px;overflow-x:auto;white-space:nowrap">SQ TWA PHASE 1 / 08.04.2026 - 01.05.2026,,,,,,,,,,Total Budget (IDR),IDR 71,000,000.00<br>Day,Reach,Impressions,Clicks,"CTR, %",Session,"CR, %","CPS, IDR","Spend, IDR",,KPI (Session),23913<br>8/4/2026,97232,269332,2406,0.89%,1627,67.62%,"1,700 IDR","2,765,900 IDR",,% of the KPI,183.06%<br>...</div>
+        </div>
+      </div>
+
+      <!-- Report data (shown after upload) -->
+      <div id="cr-data-section" style="display:none">
+        <!-- Campaign header bar -->
+        <div class="card" style="margin-bottom:10px;padding:14px 20px">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+            <div>
+              <div id="cr-campaign-name" style="font-size:15px;font-weight:800;color:#111"></div>
+              <div id="cr-campaign-meta" style="font-size:11.5px;color:#aaa;margin-top:2px"></div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <button class="btn btn-secondary btn-sm" onclick="document.getElementById('daily-csv-input').click()">↑ Replace CSV</button>
+              <button class="btn btn-secondary btn-sm" onclick="document.getElementById('breakdown-csv-input').click()">↑ Upload Breakdown</button>
+              <button class="btn btn-secondary btn-sm" onclick="exportCurrentCSV()">↓ Export</button>
+              <button class="btn btn-secondary btn-sm" style="color:#DC2626" onclick="clearReportData()">Clear</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- KPI cards -->
+        <div id="cr-kpi-cards" style="display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:10px"></div>
+
+        <!-- Charts row -->
+        <div class="grid-65" style="margin-bottom:10px">
+          <div class="card">
+            <div class="sec-head">
+              <div class="sec-title">Daily Performance</div>
+              <select class="form-control" id="daily-chart-metric" onchange="updateDailyTrendChart()">
+                <option value="sessions">Sessions</option>
+                <option value="impressions">Impressions</option>
+                <option value="clicks">Clicks</option>
+                <option value="reach">Reach</option>
+                <option value="spend">Spend (IDR)</option>
+                <option value="ctr">CTR %</option>
+                <option value="cr">CR %</option>
+              </select>
+            </div>
+            <div class="chart-box" style="height:220px"><canvas id="chart-daily-trend"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="sec-head"><div class="sec-title">Budget & KPI Progress</div></div>
+            <div id="cr-progress-section"></div>
+          </div>
+        </div>
+
+        <!-- Daily stats table -->
+        <div class="card" style="margin-bottom:10px">
+          <div class="sec-head">
+            <div class="sec-title">Daily Statistics</div>
+            <div style="display:flex;gap:6px;align-items:center">
+              <div id="cr-total-row-badge" style="font-size:11px;color:#16A34A;font-weight:600"></div>
+            </div>
+          </div>
+          <div class="table-wrap" id="cr-daily-table"></div>
+        </div>
+
+        <!-- Breakdown charts (shown when breakdown CSV uploaded) -->
+        <div id="cr-breakdown-section" style="display:none">
+          <div class="sec-head" style="margin-bottom:10px"><div class="sec-title">Audience Breakdown</div></div>
+          <div id="cr-breakdown-charts" class="grid-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ PAGE: REPORTS ═══ -->
+    <section id="page-reports" class="page">
+      <div class="grid-35" style="margin-bottom:10px">
+        <div class="card">
+          <div class="sec-head"><div class="sec-title">Report Builder</div></div>
+          <div class="form-group">
+            <label class="form-label">Metric</label>
+            <select class="form-input form-select form-control" id="report-metric" onchange="renderReportChart()" style="width:100%">
+              <option value="spend">Spend ($)</option>
+              <option value="impressions">Impressions</option>
+              <option value="clicks">Clicks</option>
+              <option value="ctr">CTR (%)</option>
+              <option value="conversions">Conversions</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Dimension</label>
+            <select class="form-input form-select form-control" id="report-dimension" onchange="renderReportChart()" style="width:100%">
+              <option value="daily">Daily Trend</option>
+              <option value="campaign">By Campaign</option>
+              <option value="device">By Device</option>
+              <option value="geo">By Country</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Date Range</label>
+            <select class="form-input form-select form-control" id="report-range" onchange="renderReportChart()" style="width:100%">
+              <option value="7">Last 7 Days</option>
+              <option value="30" selected>Last 30 Days</option>
+              <option value="90">Last 90 Days</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" style="width:100%;justify-content:center;display:flex" onclick="exportCSV()">↓ Export CSV</button>
+          <div style="margin-top:16px">
+            <div style="font-size:11.5px;font-weight:600;color:#999;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px">Saved Reports</div>
+            <div id="saved-reports-list"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="sec-head">
+            <div class="sec-title" id="report-chart-title">Daily Spend Trend</div>
+          </div>
+          <div class="chart-box" style="height:320px"><canvas id="chart-report"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ PAGE: SETTINGS ═══ -->
+    <section id="page-settings" class="page">
+      <div class="card" style="margin-bottom:10px;padding:10px 16px">
+        <div class="filter-tabs">
+          <button class="ftab active" onclick="switchSettingsTab('account',this)">Account</button>
+          <button class="ftab admin-only" onclick="switchSettingsTab('clients',this)">Client Accounts</button>
+          <button class="ftab" onclick="switchSettingsTab('pixels',this)">Pixels & Tags</button>
+          <button class="ftab" onclick="switchSettingsTab('safety',this)">Brand Safety</button>
+          <button class="ftab" onclick="switchSettingsTab('team',this)">Team</button>
+        </div>
+      </div>
+      <div id="settings-account">
+        <div class="grid-2">
+          <div class="card">
+            <div class="sec-head"><div class="sec-title">Account Details</div></div>
+            <div class="form-group"><label class="form-label">Company Name</label><input class="form-input" value="Go Mobile Pty Ltd"></div>
+            <div class="form-group"><label class="form-label">Contact Email</label><input class="form-input" value="admin@gomobile.com.au"></div>
+            <div class="form-group"><label class="form-label">Timezone</label><select class="form-input form-select form-control" style="width:100%"><option>Australia/Sydney (AEST)</option><option>UTC</option><option>America/New_York</option></select></div>
+            <div class="form-group"><label class="form-label">Currency</label><select class="form-input form-select form-control" style="width:100%"><option>AUD — Australian Dollar</option><option>USD — US Dollar</option><option>SGD — Singapore Dollar</option></select></div>
+            <button class="btn btn-primary">Save Changes</button>
+          </div>
+          <div class="card">
+            <div class="sec-head"><div class="sec-title">DSP Settings</div></div>
+            <div class="form-group"><label class="form-label">Default Daily Budget Cap</label><input class="form-input" value="$5,000.00"></div>
+            <div class="form-group"><label class="form-label">Default Bid Strategy</label><select class="form-input form-select form-control" style="width:100%"><option>Optimised CPM</option><option>Fixed CPM</option><option>Target CPA</option><option>Target ROAS</option></select></div>
+            <div class="form-group"><label class="form-label">Frequency Cap</label><input class="form-input" value="5 impressions / 24 hours"></div>
+            <div class="form-group"><label class="form-label">Default Viewability Target</label><input class="form-input" value="60%"></div>
+            <button class="btn btn-primary">Save Changes</button>
+          </div>
+        </div>
+      </div>
+      <div id="settings-clients" style="display:none">
+        <div class="card" style="margin-bottom:10px">
+          <div class="sec-head">
+            <div>
+              <div class="sec-title">Client Accounts</div>
+              <div style="font-size:11.5px;color:#bbb;margin-top:2px">Each client can only see their own campaigns and data</div>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="openNewClientModal()">+ New Client</button>
+          </div>
+          <div class="table-wrap" id="clients-table-wrap"></div>
+        </div>
+      </div>
+
+      <div id="settings-pixels" style="display:none">
+        <div class="card">
+          <div class="sec-head"><div class="sec-title">Conversion Pixels</div><button class="btn btn-primary btn-sm">+ Add Pixel</button></div>
+          <div class="table-wrap" id="pixels-table-wrap"></div>
+        </div>
+      </div>
+      <div id="settings-safety" style="display:none">
+        <div class="grid-2">
+          <div class="card">
+            <div class="sec-head"><div class="sec-title">Blocked Categories</div></div>
+            <div id="safety-categories"></div>
+          </div>
+          <div class="card">
+            <div class="sec-head"><div class="sec-title">Blocked Domains</div><button class="btn btn-secondary btn-sm">+ Add Domain</button></div>
+            <div id="blocked-domains"></div>
+          </div>
+        </div>
+      </div>
+      <div id="settings-team" style="display:none">
+        <div class="card">
+          <div class="sec-head"><div class="sec-title">Team Members</div><button class="btn btn-primary btn-sm">+ Invite Member</button></div>
+          <div class="table-wrap" id="team-table-wrap"></div>
+        </div>
+      </div>
+    </section>
+
+  </div><!-- /content-area -->
+</div><!-- /main-area -->
+</div><!-- /app -->
+
+<!-- ═══ SLIDE PANEL: Campaign Detail ═══ -->
+<div class="panel-overlay" id="panel-overlay" onclick="closePanel()"></div>
+<div class="slide-panel" id="campaign-panel">
+  <div style="padding:20px 20px 0">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px">
+      <div>
+        <div id="panel-name" style="font-size:16px;font-weight:800;color:#111;margin-bottom:4px"></div>
+        <div id="panel-meta" style="font-size:11.5px;color:#888"></div>
+      </div>
+      <button onclick="closePanel()" style="background:#F5F5F5;border:none;cursor:pointer;width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;color:#888;flex-shrink:0">×</button>
+    </div>
+    <div style="display:flex;gap:6px;margin-bottom:16px" id="panel-actions"></div>
+    <div class="grid-2" style="margin-bottom:16px" id="panel-kpis"></div>
+    <div class="card-sm" style="margin-bottom:16px">
+      <div class="sec-head"><div class="sec-title">Daily Performance</div></div>
+      <div class="chart-box" style="height:150px"><canvas id="chart-panel"></canvas></div>
+    </div>
+    <div style="margin-bottom:16px">
+      <div class="sec-head"><div class="sec-title">Creatives</div></div>
+      <div id="panel-creatives"></div>
+    </div>
+    <div style="margin-bottom:20px">
+      <div class="sec-head"><div class="sec-title">Flight Details</div></div>
+      <div id="panel-flight"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ NEW CLIENT MODAL ═══ -->
+<div id="new-client-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:2000;align-items:center;justify-content:center">
+  <div style="background:#fff;border-radius:22px;padding:28px 28px 24px;width:460px;box-shadow:0 12px 48px rgba(0,0,0,.16)">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+      <div style="font-size:16px;font-weight:800;color:#111">New Client Account</div>
+      <button onclick="closeNewClientModal()" style="background:#F5F5F5;border:none;cursor:pointer;width:30px;height:30px;border-radius:8px;font-size:16px;color:#888;display:flex;align-items:center;justify-content:center">×</button>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Company / Client Name <span style="color:var(--ac)">*</span></label>
+      <input class="form-input" id="nc-name" placeholder="e.g. Unilever Indonesia" oninput="ncAutoFill()">
+    </div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label">Initials <span style="color:var(--ac)">*</span></label>
+        <input class="form-input" id="nc-initials" placeholder="e.g. UI" maxlength="3" style="text-transform:uppercase">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Avatar Colour</label>
+        <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:4px" id="nc-color-picker">
+          <div class="nc-color active" data-color="#E8604C" style="width:24px;height:24px;border-radius:50%;background:#E8604C;cursor:pointer;border:2px solid #E8604C;outline:2px solid rgba(232,96,76,.3)" onclick="selectColor(this)"></div>
+          <div class="nc-color" data-color="#111111" style="width:24px;height:24px;border-radius:50%;background:#111;cursor:pointer;border:2px solid transparent" onclick="selectColor(this)"></div>
+          <div class="nc-color" data-color="#7C3AED" style="width:24px;height:24px;border-radius:50%;background:#7C3AED;cursor:pointer;border:2px solid transparent" onclick="selectColor(this)"></div>
+          <div class="nc-color" data-color="#16A34A" style="width:24px;height:24px;border-radius:50%;background:#16A34A;cursor:pointer;border:2px solid transparent" onclick="selectColor(this)"></div>
+          <div class="nc-color" data-color="#2563EB" style="width:24px;height:24px;border-radius:50%;background:#2563EB;cursor:pointer;border:2px solid transparent" onclick="selectColor(this)"></div>
+          <div class="nc-color" data-color="#D97706" style="width:24px;height:24px;border-radius:50%;background:#D97706;cursor:pointer;border:2px solid transparent" onclick="selectColor(this)"></div>
+          <div class="nc-color" data-color="#DB2777" style="width:24px;height:24px;border-radius:50%;background:#DB2777;cursor:pointer;border:2px solid transparent" onclick="selectColor(this)"></div>
+          <div class="nc-color" data-color="#0891B2" style="width:24px;height:24px;border-radius:50%;background:#0891B2;cursor:pointer;border:2px solid transparent" onclick="selectColor(this)"></div>
+        </div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Login Email <span style="color:var(--ac)">*</span></label>
+      <input class="form-input" id="nc-email" placeholder="e.g. client@unilever.com" type="email">
+    </div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label">Password <span style="color:var(--ac)">*</span></label>
+        <div style="position:relative">
+          <input class="form-input" id="nc-password" placeholder="Min 6 characters" style="padding-right:70px">
+          <button onclick="generatePassword()" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:11px;color:var(--ac);font-weight:600;font-family:Inter,sans-serif">Generate</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Assign Campaigns</label>
+        <select class="form-input form-select form-control" id="nc-campaigns" multiple style="height:68px;padding:6px 8px;font-size:12px"></select>
+      </div>
+    </div>
+
+    <!-- Preview -->
+    <div style="background:#F8F8F8;border-radius:12px;padding:12px 14px;margin-bottom:16px;display:flex;align-items:center;gap:10px">
+      <div id="nc-preview-avatar" style="width:36px;height:36px;border-radius:50%;background:#E8604C;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+        <span id="nc-preview-initials" style="color:#fff;font-size:12px;font-weight:700"></span>
+      </div>
+      <div>
+        <div id="nc-preview-name" style="font-size:13px;font-weight:600;color:#111">New Client</div>
+        <div id="nc-preview-email" style="font-size:11px;color:#bbb">client@example.com</div>
+      </div>
+      <div style="margin-left:auto;font-size:10.5px;color:#bbb;text-align:right">
+        <div>Login credentials</div>
+        <div id="nc-preview-creds" style="font-family:monospace;font-size:11px;color:#555;margin-top:2px"></div>
+      </div>
+    </div>
+
+    <div id="nc-error" style="font-size:12px;color:#DC2626;min-height:16px;margin-bottom:8px"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn btn-secondary" onclick="closeNewClientModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="createClient()">Create Client Account</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ NOTIFICATION PANEL ═══ -->
+<div class="notif-panel" id="notif-panel">
+  <div style="padding:14px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
+    <span style="font-size:13px;font-weight:700;color:#111">Notifications</span>
+    <span style="font-size:11px;color:var(--ac);cursor:pointer;font-weight:600">Mark all read</span>
+  </div>
+  <div class="notif-item">
+    <div class="notif-dot-icon" style="background:var(--ac)"></div>
+    <div><div style="font-size:12px;font-weight:600;color:#111">B2B Display underpacing</div><div style="font-size:11px;color:#999;margin-top:2px">Pacing at 52% — 8h remaining today</div></div>
+  </div>
+  <div class="notif-item">
+    <div class="notif-dot-icon" style="background:#D97706"></div>
+    <div><div style="font-size:12px;font-weight:600;color:#111">Video Pre-roll budget 90%</div><div style="font-size:11px;color:#999;margin-top:2px">$1,100 remaining of $30K budget</div></div>
+  </div>
+  <div class="notif-item">
+    <div class="notif-dot-icon" style="background:#7C3AED"></div>
+    <div><div style="font-size:12px;font-weight:600;color:#111">High frequency alert</div><div style="font-size:11px;color:#999;margin-top:2px">Retargeting 30D · avg 5.2x freq</div></div>
+  </div>
+  <div class="notif-item">
+    <div class="notif-dot-icon" style="background:#16A34A"></div>
+    <div><div style="font-size:12px;font-weight:600;color:#111">New PMP deal available</div><div style="font-size:11px;color:#999;margin-top:2px">Nine Entertainment · $5.40 CPM floor</div></div>
+  </div>
+  <div style="padding:10px 16px;text-align:center"><span style="font-size:11.5px;color:var(--ac);cursor:pointer;font-weight:600">View all notifications</span></div>
+</div>
+
+<!-- ═══ JAVASCRIPT ═══ -->
+<script>
+// ─── AUTH CLIENTS ───
+const CLIENTS = [
+  {id:'admin',name:'Go Mobile Agency',shortName:'Agency Admin',email:'admin@gomobile.com.au',password:'admin123',isAdmin:true,color:'#111',initials:'GM'},
+  {id:'techcorp',name:'TechCorp Australia',shortName:'TechCorp',email:'client@techcorp.com.au',password:'tech2025',isAdmin:false,color:'#E8604C',initials:'TC'},
+  {id:'retailbrand',name:'RetailBrand',shortName:'RetailBrand',email:'client@retailbrand.com.au',password:'retail2025',isAdmin:false,color:'#7C3AED',initials:'RB'},
+  {id:'financegroup',name:'Finance Group',shortName:'Finance Group',email:'client@financegroup.com.au',password:'finance2025',isAdmin:false,color:'#16A34A',initials:'FG'},
+];
+
+let currentClient = null;   // logged-in user
+let viewingClient = null;   // which client's data to show (null = all, for admin)
+
+// ─── MOCK DATA ───
+const CAMPAIGNS = [
+  {id:1,clientId:'techcorp',name:'TechCorp | Brand Awareness Q2',advertiser:'TechCorp Australia',status:'active',type:'Display',budget:50000,spend:32400,impr:9200000,clicks:18400,conv:450,ctr:0.20,cpm:3.52,cpa:72.00,roas:4.8,view:71.2,winRate:24.3,freq:3.2,start:'2025-04-01',end:'2025-06-30'},
+  {id:2,clientId:'techcorp',name:'TechCorp | Retargeting 30D',advertiser:'TechCorp Australia',status:'active',type:'Display',budget:15000,spend:14200,impr:3100000,clicks:12400,conv:338,ctr:0.40,cpm:4.58,cpa:42.00,roas:8.2,view:74.5,winRate:31.2,freq:4.8,start:'2025-05-01',end:'2025-06-30'},
+  {id:3,clientId:'retailbrand',name:'RetailBrand | Prospecting Mobile',advertiser:'RetailBrand',status:'active',type:'Mobile',budget:25000,spend:18600,impr:6800000,clicks:10200,conv:196,ctr:0.15,cpm:2.74,cpa:95.00,roas:3.6,view:62.1,winRate:18.7,freq:2.4,start:'2025-04-15',end:'2025-07-15'},
+  {id:4,clientId:'techcorp',name:'TechCorp | Video Pre-roll',advertiser:'TechCorp Australia',status:'active',type:'Video',budget:30000,spend:28900,impr:2400000,clicks:7200,conv:328,ctr:0.30,cpm:12.04,cpa:88.00,roas:5.1,view:82.4,winRate:15.2,freq:2.1,start:'2025-05-01',end:'2025-06-15'},
+  {id:5,clientId:'retailbrand',name:'RetailBrand | B2B Display',advertiser:'RetailBrand',status:'paused',type:'Display',budget:20000,spend:11200,impr:3400000,clicks:3400,conv:80,ctr:0.10,cpm:3.29,cpa:140.00,roas:2.4,view:66.8,winRate:22.1,freq:3.8,start:'2025-03-01',end:'2025-06-30'},
+  {id:6,clientId:'retailbrand',name:'RetailBrand | Native Discovery',advertiser:'RetailBrand',status:'active',type:'Native',budget:18000,spend:9800,impr:4100000,clicks:8200,conv:151,ctr:0.20,cpm:2.39,cpa:65.00,roas:5.5,view:69.3,winRate:28.4,freq:2.9,start:'2025-05-15',end:'2025-08-15'},
+  {id:7,clientId:'financegroup',name:'FinanceGroup | CTV Summer',advertiser:'Finance Group',status:'ended',type:'CTV',budget:40000,spend:40000,impr:1800000,clicks:3600,conv:364,ctr:0.20,cpm:22.22,cpa:110.00,roas:4.2,view:91.2,winRate:12.4,freq:3.4,start:'2025-02-01',end:'2025-04-30'},
+  {id:8,clientId:'financegroup',name:'FinanceGroup | Audio Podcast',advertiser:'Finance Group',status:'paused',type:'Audio',budget:8000,spend:3200,impr:1600000,clicks:3200,conv:38,ctr:0.20,cpm:2.00,cpa:85.00,roas:3.1,view:0,winRate:19.8,freq:1.8,start:'2025-05-01',end:'2025-07-31'},
+];
+
+const CREATIVES = [
+  {id:1,clientId:'techcorp',name:'Brand Summer 300x250_v2',campaign:'TechCorp | Brand Awareness Q2',format:'Banner',size:'300x250',impr:3200000,ctr:0.22,freq:2.8,view:68.5,status:'active'},
+  {id:2,clientId:'techcorp',name:'Brand Summer 728x90_v1',campaign:'TechCorp | Brand Awareness Q2',format:'Banner',size:'728x90',impr:2100000,ctr:0.18,freq:2.4,view:71.2,status:'active'},
+  {id:3,clientId:'techcorp',name:'Brand Summer 320x50_v1',campaign:'TechCorp | Brand Awareness Q2',format:'Banner',size:'320x50',impr:1800000,ctr:0.15,freq:3.1,view:58.4,status:'active'},
+  {id:4,clientId:'techcorp',name:'Retargeting 300x250_v3',campaign:'TechCorp | Retargeting 30D',format:'Banner',size:'300x250',impr:1600000,ctr:0.45,freq:5.2,view:74.8,status:'active'},
+  {id:5,clientId:'techcorp',name:'Retargeting 160x600_v1',campaign:'TechCorp | Retargeting 30D',format:'Banner',size:'160x600',impr:890000,ctr:0.32,freq:4.1,view:72.1,status:'active'},
+  {id:6,clientId:'techcorp',name:'Video 15s Summer Sale',campaign:'TechCorp | Video Pre-roll',format:'Video',size:'1920×1080',impr:1400000,ctr:0.34,freq:2.2,view:85.6,status:'active'},
+  {id:7,clientId:'techcorp',name:'Video 30s Brand Story',campaign:'TechCorp | Video Pre-roll',format:'Video',size:'1920×1080',impr:980000,ctr:0.24,freq:1.9,view:79.2,status:'active'},
+  {id:8,clientId:'retailbrand',name:'Native Article Promo v1',campaign:'RetailBrand | Native Discovery',format:'Native',size:'1200×628',impr:2400000,ctr:0.21,freq:2.7,view:70.4,status:'active'},
+  {id:9,clientId:'retailbrand',name:'Native Article Promo v2',campaign:'RetailBrand | Native Discovery',format:'Native',size:'1200×628',impr:1700000,ctr:0.19,freq:3.1,view:68.1,status:'active'},
+  {id:10,clientId:'retailbrand',name:'Mobile Banner 320x50',campaign:'RetailBrand | Prospecting Mobile',format:'Banner',size:'320x50',impr:4200000,ctr:0.14,freq:2.3,view:61.2,status:'active'},
+  {id:11,clientId:'retailbrand',name:'B2B Display 300x250',campaign:'RetailBrand | B2B Display',format:'Banner',size:'300x250',impr:2100000,ctr:0.11,freq:4.2,view:65.8,status:'paused'},
+  {id:12,clientId:'financegroup',name:'CTV 30s Branding',campaign:'FinanceGroup | CTV Summer',format:'Video',size:'1920×1080',impr:1800000,ctr:0.20,freq:3.4,view:91.2,status:'ended'},
+];
+
+const PUBLISHERS = [
+  {domain:'news.com.au',exchange:'Xandr',type:'News',impr:2400000,winRate:18.4,cpm:4.20,view:74.2,ctr:0.22,bs:98.5},
+  {domain:'smh.com.au',exchange:'Google AdX',type:'News',impr:1900000,winRate:22.1,cpm:3.85,view:71.8,ctr:0.19,bs:99.1},
+  {domain:'nineentertainment.com.au',exchange:'Xandr',type:'Entertainment',impr:1700000,winRate:15.8,cpm:5.40,view:78.4,ctr:0.25,bs:97.8},
+  {domain:'dailymail.co.uk',exchange:'OpenX',type:'News',impr:1500000,winRate:24.2,cpm:2.90,view:62.4,ctr:0.18,bs:84.2},
+  {domain:'youtube.com',exchange:'Google AdX',type:'Video',impr:1400000,winRate:8.4,cpm:12.80,view:88.4,ctr:0.32,bs:99.5},
+  {domain:'reddit.com',exchange:'Index Exchange',type:'Social',impr:1200000,winRate:31.2,cpm:2.40,view:58.2,ctr:0.14,bs:88.4},
+  {domain:'theaustralian.com.au',exchange:'Magnite',type:'News',impr:980000,winRate:19.4,cpm:4.80,view:72.8,ctr:0.21,bs:99.2},
+  {domain:'twitch.tv',exchange:'Xandr',type:'Gaming',impr:880000,winRate:12.4,cpm:8.40,view:84.2,ctr:0.28,bs:91.2},
+  {domain:'spotify.com',exchange:'Direct',type:'Audio',impr:820000,winRate:42.4,cpm:6.80,view:0,ctr:0.22,bs:99.8},
+  {domain:'businessinsider.com',exchange:'Pubmatic',type:'Business',impr:740000,winRate:28.4,cpm:3.20,view:69.4,ctr:0.16,bs:97.4},
+];
+
+const AUDIENCE_SEGS = [
+  {segment:'In-Market: Automotive',provider:'LiveRamp',impr:3200000,ctr:0.28,conv:248,cpa:58.00,spend:14384},
+  {segment:'Homeowners 35–54',provider:'Experian',impr:2800000,ctr:0.22,conv:196,cpa:71.40,spend:13994},
+  {segment:'Business Decision Makers',provider:'Oracle',impr:1900000,ctr:0.15,conv:114,cpa:124.00,spend:14136},
+  {segment:'High Income Households',provider:'Acxiom',impr:2100000,ctr:0.24,conv:168,cpa:65.80,spend:11054},
+  {segment:'Sports & Fitness',provider:'LiveRamp',impr:1800000,ctr:0.19,conv:102,cpa:78.40,spend:7997},
+  {segment:'Travel Intenders',provider:'Experian',impr:1500000,ctr:0.32,conv:144,cpa:54.20,spend:7805},
+  {segment:'Tech Early Adopters',provider:'Oracle',impr:1200000,ctr:0.26,conv:94,cpa:85.50,spend:8037},
+  {segment:'Parents with Kids <12',provider:'Acxiom',impr:980000,ctr:0.18,conv:59,cpa:92.00,spend:5428},
+];
+
+const GEO = [
+  {country:'Australia',code:'AU',impr:14200000,spend:52400,ctr:0.21,cpa:68.50,conv:765},
+  {country:'New Zealand',code:'NZ',impr:3200000,spend:12800,ctr:0.19,cpa:75.40,conv:170},
+  {country:'United States',code:'US',impr:2100000,spend:8400,ctr:0.16,cpa:88.20,conv:95},
+  {country:'United Kingdom',code:'GB',impr:1800000,spend:6200,ctr:0.18,cpa:82.10,conv:76},
+  {country:'Singapore',code:'SG',impr:1200000,spend:4800,ctr:0.24,cpa:64.30,conv:75},
+  {country:'Canada',code:'CA',impr:980000,spend:2840,ctr:0.15,cpa:94.70,conv:30},
+  {country:'Hong Kong',code:'HK',impr:840000,spend:2400,ctr:0.22,cpa:72.80,conv:33},
+  {country:'Germany',code:'DE',impr:620000,spend:1240,ctr:0.12,cpa:103.30,conv:12},
+  {country:'Japan',code:'JP',impr:480000,spend:880,ctr:0.14,cpa:110.00,conv:8},
+  {country:'France',code:'FR',impr:280000,spend:468,ctr:0.11,cpa:117.00,conv:4},
+];
+
+// Generate daily series
+function genDaily(days) {
+  const out = [];
+  const now = Date.now();
+  for (let i = 0; i < days; i++) {
+    const d = new Date(now - (days - 1 - i) * 86400000);
+    const dow = d.getDay();
+    const wf = (dow===0||dow===6) ? 0.72 : 1.0;
+    const n = () => 0.7 + Math.random() * 0.6;
+    const trend = 1 + (i / days) * 0.2;
+    out.push({
+      date: d.toISOString().split('T')[0],
+      label: d.toLocaleDateString('en-AU',{month:'short',day:'numeric'}),
+      spend: Math.round(2900 * n() * wf * trend),
+      impr: Math.round(780000 * n() * wf * trend),
+      clicks: Math.round(1540 * n() * wf * trend),
+      conv: Math.round(42 * n() * wf * trend),
+    });
+  }
+  return out;
+}
+
+const DAILY_90 = genDaily(90);
+const PIXELS = [
+  {name:'Purchase Conversion',id:'GMP-92841',fires:4820,lastFire:'2 min ago',status:'active'},
+  {name:'Lead Form Submit',id:'GMP-92842',fires:2140,lastFire:'14 min ago',status:'active'},
+  {name:'Page View — Product',id:'GMP-92843',fires:98200,lastFire:'1 min ago',status:'active'},
+  {name:'Add to Cart',id:'GMP-92844',fires:12400,lastFire:'5 min ago',status:'active'},
+  {name:'App Install',id:'GMP-92845',fires:580,lastFire:'2 hrs ago',status:'paused'},
+];
+
+const TEAM = [
+  {name:'Dwayne Tatum',email:'d.tatum@gomobile.com.au',role:'Admin',last:'Just now',status:'active'},
+  {name:'Sarah Chen',email:'s.chen@gomobile.com.au',role:'Manager',last:'2 hrs ago',status:'active'},
+  {name:'Marcus Hill',email:'m.hill@gomobile.com.au',role:'Analyst',last:'Yesterday',status:'active'},
+  {name:'Priya Sharma',email:'p.sharma@gomobile.com.au',role:'Viewer',last:'3 days ago',status:'inactive'},
+];
+
+// ─── STATE ───
+let currentPage = 'overview';
+let currentCampaignId = null;
+let cdCurrentTab = 'overview';
+let cdInvFilter = 'all';
+let cdGeoTab = 'geography';
+let cdDailyData = null;
+let cdBreakdowns = [];
+let cdLocations = null;
+let cdPublishers = null;
+let currentDateRange = '30D';
+let cmpFilter = 'all';
+let cmpSort = {col:'spend', dir:'desc'};
+let cmpCreativeFilter = 'all';
+let invFilter = 'all';
+let invSort = {col:'impr', dir:'desc'};
+let geoTab = 'geography';
+let settingsTab = 'account';
+const charts = {};
+
+// ─── HELPERS ───
+const fmt = {
+  num: n => n >= 1e6 ? (n/1e6).toFixed(1)+'M' : n >= 1e3 ? (n/1e3).toFixed(1)+'K' : n.toLocaleString(),
+  money: n => '$'+n.toLocaleString('en-AU',{minimumFractionDigits:2,maximumFractionDigits:2}),
+  moneySm: n => '$'+n.toFixed(2),
+  pct: n => n.toFixed(2)+'%',
+  cpm: n => '$'+n.toFixed(2),
+};
+
+function trend(v, unit='%') {
+  const s = v >= 0 ? '+' : '';
+  const cls = v >= 0 ? 'trend-up' : 'trend-down';
+  return `<span class="${cls}">${s}${v.toFixed(1)}${unit}</span>`;
+}
+
+function initChart(id, cfg) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+  charts[id] = new Chart(el, cfg);
+}
+
+function getDays() {
+  return currentDateRange === '7D' ? 7 : currentDateRange === '90D' ? 90 : 30;
+}
+
+function getDailySeries() {
+  return DAILY_90.slice(-getDays());
+}
+
+function pacing(c) {
+  const start = new Date(c.start), end = new Date(c.end), now = new Date();
+  const total = (end - start) / 86400000;
+  const elapsed = Math.max(0, (now - start) / 86400000);
+  const pct = total > 0 ? elapsed / total : 0;
+  const expected = c.budget * Math.min(pct, 1);
+  return expected > 0 ? (c.spend / expected) * 100 : 0;
+}
+
+function pacingColor(p) {
+  if (p < 80) return '#D97706';
+  if (p > 110) return '#DC2626';
+  return '#16A34A';
+}
+
+function bsColor(v) {
+  if (v >= 95) return '#16A34A';
+  if (v >= 80) return '#D97706';
+  return '#DC2626';
+}
+
+function donutLegend(el, labels, colors) {
+  el.innerHTML = labels.map((l,i) =>
+    `<div style="display:flex;justify-content:space-between;align-items:center;padding:3px 0">
+      <div style="display:flex;align-items:center;gap:6px">
+        <div style="width:8px;height:8px;border-radius:50%;background:${colors[i]}"></div>
+        <span style="font-size:11.5px;color:#555">${l.label}</span>
+      </div>
+      <span style="font-size:11.5px;font-weight:600;color:#111">${l.val}</span>
+    </div>`).join('');
+}
+
+const AC = '#E8604C';
+const PALETTE = ['#E8604C','#111111','#F5B8A9','#D1D5DB','#FDECEA','#6B7280'];
+
+// Crosshair plugin — draws a vertical line at the hovered x position
+Chart.register({
+  id: 'crosshair',
+  afterDraw(chart) {
+    if (!chart.tooltip?._active?.length) return;
+    const ctx = chart.ctx;
+    const x = chart.tooltip._active[0].element.x;
+    const { top, bottom } = chart.chartArea;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(x, top);
+    ctx.lineTo(x, bottom);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(0,0,0,0.13)';
+    ctx.setLineDash([3, 3]);
+    ctx.stroke();
+    ctx.restore();
+  }
+});
+
+const CHART_DEFAULTS = {
+  responsive: true, maintainAspectRatio: false,
+  interaction: { mode: 'index', intersect: false },
+  plugins: { legend: { display: false }, tooltip: {
+    backgroundColor: '#111', titleFont: { family: 'Inter', size: 12, weight: '600' },
+    bodyFont: { family: 'Inter', size: 11 }, padding: 10, cornerRadius: 8,
+    titleColor: '#fff', bodyColor: '#ddd', displayColors: false,
+    caretSize: 5,
+  }},
+};
+
+// ─── NAVIGATION ───
+const PAGE_TITLES = {
+  overview: 'Overview', campaigns: 'Campaigns', creatives: 'Creatives',
+  audience: 'Audience', inventory: 'Inventory', geo: 'Geo & Device',
+  'campaign-report': 'Campaign Report', reports: 'Reports', settings: 'Settings',
+  'campaign-detail': 'Campaign',
+};
+
+function navigate(pageId) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const pageEl = document.getElementById('page-'+pageId);
+  if (pageEl) pageEl.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+  // campaign-detail highlights the Campaigns nav item
+  const navTarget = pageId === 'campaign-detail' ? 'campaigns' : pageId;
+  const ni = document.querySelector(`[data-page="${navTarget}"]`);
+  if (ni) ni.classList.add('active');
+  document.getElementById('page-title').textContent = PAGE_TITLES[pageId] || pageId;
+  currentPage = pageId;
+  renderPage(pageId);
+}
+
+function navigateToCampaign(id) {
+  currentCampaignId = id;
+  cdCurrentTab = 'overview';
+  cdDailyData = null;
+  cdBreakdowns = [];
+  navigate('campaign-detail');
+}
+
+function renderPage(pageId) {
+  switch(pageId) {
+    case 'overview': renderOverview(); break;
+    case 'campaigns': renderCampaigns(); break;
+    case 'creatives': renderCreatives(); break;
+    case 'audience': renderAudience(); break;
+    case 'inventory': renderInventory(); break;
+    case 'geo': renderGeoPage(); break;
+    case 'campaign-report': loadCampaignReportPage(); break;
+    case 'campaign-detail': renderCampaignDetailPage(); break;
+    case 'reports': renderReports(); break;
+    case 'settings': renderSettingsPage(); break;
+  }
+}
+
+function setDateRange(r, btn) {
+  currentDateRange = r;
+  document.querySelectorAll('.date-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderPage(currentPage);
+}
+
+// ─── OVERVIEW ───
+const KPI_CONFIG = [
+  {key:'impr', label:'Impressions', unit:'num', trend:12.4},
+  {key:'clicks', label:'Clicks', unit:'num', trend:8.7},
+  {key:'ctr', label:'CTR', unit:'pct', trend:-0.02},
+  {key:'spend', label:'Spend', unit:'money', trend:5.2},
+  {key:'cpm', label:'Avg CPM', unit:'cpm', trend:-0.18},
+  {key:'roas', label:'ROAS', unit:'x', trend:0.3},
+];
+
+function renderOverview() {
+  const series = getDailySeries();
+  const totals = series.reduce((a,d) => ({
+    impr: a.impr+d.impr, clicks: a.clicks+d.clicks,
+    spend: a.spend+d.spend, conv: a.conv+d.conv,
+  }), {impr:0,clicks:0,spend:0,conv:0});
+  totals.ctr = (totals.clicks/totals.impr)*100;
+  totals.cpm = (totals.spend/totals.impr)*1000;
+  totals.roas = totals.spend > 0 ? (totals.conv * 85 / totals.spend) : 0;
+
+  const kpiEl = document.getElementById('kpi-cards');
+  kpiEl.innerHTML = KPI_CONFIG.map(k => {
+    let val;
+    if (k.unit==='num') val = fmt.num(totals[k.key]);
+    else if (k.unit==='money') val = fmt.money(totals[k.key]);
+    else if (k.unit==='pct') val = fmt.pct(totals[k.key]);
+    else if (k.unit==='cpm') val = fmt.cpm(totals[k.key]);
+    else val = totals[k.key].toFixed(1)+'x';
+    const trendHtml = trend(k.trend, k.unit==='pct' ? 'pp' : '%');
+    return `<div class="kpi-card">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value">${val}</div>
+      <div class="kpi-trend">${trendHtml} vs prev period</div>
+    </div>`;
+  }).join('');
+
+  setTimeout(() => {
+    initSpendChart('spend');
+    initDeviceOverviewChart();
+    renderTopCampaigns();
+    renderHeatmap();
+  }, 50);
+}
+
+function initSpendChart(metric='spend') {
+  const series = getDailySeries();
+  const yLabel = metric==='spend' ? '$' : '';
+  initChart('chart-spend', {
+    type: 'line',
+    data: {
+      labels: series.map(d => d.label),
+      datasets: [{
+        label: metric==='spend'?'Spend':'Impressions',
+        data: series.map(d => d[metric]),
+        borderColor: AC, backgroundColor: 'rgba(232,96,76,0.07)',
+        fill: true, tension: 0.3, cubicInterpolationMode: 'monotone', borderWidth: 2.5,
+        pointRadius: 0, pointHoverRadius: 5, pointHoverBackgroundColor: AC,
+        pointHoverBorderColor: '#fff', pointHoverBorderWidth: 2,
+      },{
+        label: 'Budget',
+        data: series.map((_,i) => metric==='spend' ? Math.round((series[0][metric] * 1.1) + i * 20) : null),
+        borderColor: '#E0E0E0', borderWidth: 1.5, borderDash: [5,4],
+        fill: false, tension: 0.3, cubicInterpolationMode: 'monotone', pointRadius: 0,
+      }]
+    },
+    options: {
+      ...CHART_DEFAULTS,
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 10, family:'Inter' }, color: '#bbb', maxTicksLimit: 8 }},
+        y: { grid: { color: '#F8F8F8', drawBorder: false }, ticks: {
+          font: { size: 10, family:'Inter' }, color: '#bbb',
+          callback: v => metric==='spend' ? '$'+fmt.num(v) : fmt.num(v)
+        }}
+      }
+    }
+  });
+}
+
+function updateSpendChart(metric) { initSpendChart(metric); }
+
+function initDeviceOverviewChart() {
+  const data = [
+    {label:'Mobile', val:'52%', raw:52},
+    {label:'Desktop', val:'34%', raw:34},
+    {label:'Tablet', val:'9%', raw:9},
+    {label:'CTV', val:'5%', raw:5},
+  ];
+  initChart('chart-device-overview', {
+    type: 'doughnut',
+    data: {
+      labels: data.map(d=>d.label),
+      datasets: [{ data: data.map(d=>d.raw), backgroundColor: [AC,'#111','#F5B8A9','#D1D5DB'], borderWidth: 0, hoverOffset: 4 }]
+    },
+    options: { ...CHART_DEFAULTS, cutout: '68%' }
+  });
+  donutLegend(document.getElementById('device-legend'), data, [AC,'#111','#F5B8A9','#D1D5DB']);
+}
+
+function renderTopCampaigns() {
+  const top = [...getClientCampaigns()].sort((a,b) => b.spend-a.spend).slice(0,5);
+  const el = document.getElementById('top-campaigns-wrap');
+  el.innerHTML = `<table class="dt" style="font-size:12px">
+    <thead><tr>
+      <th>Campaign</th><th>Status</th><th>Spend</th><th>CTR</th><th>ROAS</th>
+    </tr></thead>
+    <tbody>${top.map(c => `<tr onclick="navigateToCampaign(${c.id})">
+      <td style="font-weight:600;color:#111;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.name}</td>
+      <td><span class="badge badge-${c.status}">${c.status}</span></td>
+      <td>${fmt.money(c.spend)}</td>
+      <td>${fmt.pct(c.ctr)}</td>
+      <td>${c.roas.toFixed(1)}x</td>
+    </tr>`).join('')}</tbody>
+  </table>`;
+}
+
+function renderHeatmap() {
+  const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const hours = Array.from({length:24},(_,i)=> i===0?'12a': i<12?i+'a': i===12?'12p': (i-12)+'p');
+  const matrix = days.map((d,di) => hours.map((_,h) => {
+    const base = (h>=9&&h<=12)||(h>=19&&h<=22) ? 80 : h>=13&&h<=17 ? 60 : h<6 ? 10 : 35;
+    const wf = di>=5 ? 0.65 : 1;
+    return Math.round(base * wf * (0.7 + Math.random()*0.6));
+  }));
+
+  const el = document.getElementById('heatmap-wrap');
+  el.innerHTML = `<div style="overflow-x:auto">
+    <div style="display:flex;gap:3px;margin-bottom:4px;padding-left:32px">
+      ${hours.filter((_,i)=>i%3===0).map(h=>`<div style="width:20px;font-size:9px;color:#bbb;text-align:center">${h}</div>`).join('')}
+    </div>
+    ${days.map((d,di)=>`<div style="display:flex;align-items:center;gap:3px;margin-bottom:3px">
+      <div style="width:28px;font-size:10px;color:#aaa;text-align:right;padding-right:4px">${d}</div>
+      ${matrix[di].map((v,h)=>{
+        const alpha = 0.08 + (v/100)*0.9;
+        return `<div class="heatmap-cell" title="${d} ${hours[h]} · ${v}%" style="background:rgba(232,96,76,${alpha.toFixed(2)})"></div>`;
+      }).join('')}
+    </div>`).join('')}
+    <div style="display:flex;align-items:center;gap:6px;margin-top:8px;padding-left:32px">
+      <div style="font-size:10px;color:#bbb">Low</div>
+      ${[.1,.25,.4,.55,.7,.85,1].map(a=>`<div style="width:16px;height:10px;border-radius:2px;background:rgba(232,96,76,${a})"></div>`).join('')}
+      <div style="font-size:10px;color:#bbb">High</div>
+    </div>
+  </div>`;
+}
+
+// ─── CAMPAIGNS ───
+function renderCampaigns() {
+  const all = getClientCampaigns();
+  const active = all.filter(c=>c.status==='active');
+  const totalSpend = all.reduce((a,c)=>a+c.spend,0);
+  const totalBudget = all.reduce((a,c)=>a+c.budget,0);
+  const totalImpr = all.reduce((a,c)=>a+c.impr,0);
+  const avgPacing = active.reduce((a,c)=>a+pacing(c),0) / (active.length||1);
+
+  document.getElementById('cmp-stat-active').innerHTML = `<div style="font-size:20px;font-weight:800;color:#111">${active.length}</div><div style="font-size:10.5px;color:#bbb">Active</div>`;
+  document.getElementById('cmp-stat-spend').innerHTML = `<div style="font-size:20px;font-weight:800;color:#111">${fmt.money(totalSpend)}</div><div style="font-size:10.5px;color:#bbb">Total Spend</div>`;
+  document.getElementById('cmp-stat-impr').innerHTML = `<div style="font-size:20px;font-weight:800;color:#111">${fmt.num(totalImpr)}</div><div style="font-size:10.5px;color:#bbb">Impressions</div>`;
+  document.getElementById('cmp-stat-pacing').innerHTML = `<div style="font-size:20px;font-weight:800;color:${pacingColor(avgPacing)}">${avgPacing.toFixed(0)}%</div><div style="font-size:10.5px;color:#bbb">Avg Pacing</div>`;
+
+  const filtered = cmpFilter === 'all' ? all : all.filter(c=>c.status===cmpFilter);
+  const sorted = [...filtered].sort((a,b) => {
+    const av = cmpSort.col === 'pacing' ? pacing(a) : a[cmpSort.col];
+    const bv = cmpSort.col === 'pacing' ? pacing(b) : b[cmpSort.col];
+    return cmpSort.dir === 'asc' ? (av > bv ? 1 : -1) : (av < bv ? 1 : -1);
+  });
+
+  const cols = [
+    {key:'name',label:'Campaign'},
+    {key:'status',label:'Status'},
+    {key:'budget',label:'Budget'},
+    {key:'spend',label:'Spend'},
+    {key:'pacing',label:'Pacing'},
+    {key:'impr',label:'Impressions'},
+    {key:'clicks',label:'Clicks'},
+    {key:'ctr',label:'CTR'},
+    {key:'cpm',label:'CPM'},
+    {key:'cpa',label:'CPA'},
+  ];
+
+  const th = cols.map(c => {
+    let cls = '';
+    if (cmpSort.col===c.key) cls = cmpSort.dir==='asc' ? 'sort-asc' : 'sort-desc';
+    return `<th class="${cls}" onclick="sortCampaigns('${c.key}')">${c.label}</th>`;
+  }).join('') + '<th></th>';
+
+  const rows = sorted.map(c => {
+    const p = pacing(c);
+    const pc = pacingColor(p);
+    return `<tr onclick="navigateToCampaign(${c.id})">
+      <td><div style="font-weight:600;color:#111;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.name}</div><div style="font-size:10.5px;color:#bbb">${c.type}</div></td>
+      <td><span class="badge badge-${c.status}">${c.status}</span></td>
+      <td>${fmt.money(c.budget)}</td>
+      <td>${fmt.money(c.spend)}</td>
+      <td><div class="pacing-wrap"><div class="pacing-bar"><div class="pacing-fill" style="width:${Math.min(p,100)}%;background:${pc}"></div></div><span style="font-size:11px;color:${pc};font-weight:600">${p.toFixed(0)}%</span></div></td>
+      <td>${fmt.num(c.impr)}</td>
+      <td>${fmt.num(c.clicks)}</td>
+      <td>${fmt.pct(c.ctr)}</td>
+      <td>${fmt.cpm(c.cpm)}</td>
+      <td>${fmt.money(c.cpa)}</td>
+      <td onclick="event.stopPropagation()">
+        <button class="btn btn-secondary btn-sm" onclick="togglePause(${c.id})">${c.status==='active'?'Pause':'Resume'}</button>
+      </td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('campaigns-table-wrap').innerHTML = `<table class="dt"><thead><tr>${th}</tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function filterCampaigns(f, btn) {
+  cmpFilter = f;
+  document.querySelectorAll('#cmp-filter-tabs .ftab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderCampaigns();
+}
+
+function sortCampaigns(col) {
+  if (cmpSort.col===col) cmpSort.dir = cmpSort.dir==='asc'?'desc':'asc';
+  else { cmpSort.col=col; cmpSort.dir='desc'; }
+  renderCampaigns();
+}
+
+function togglePause(id) {
+  const c = CAMPAIGNS.find(x=>x.id===id);
+  if (!c) return;
+  if (c.status==='active') c.status='paused';
+  else if (c.status==='paused') c.status='active';
+  renderCampaigns();
+}
+
+function openNewCampaignModal() {
+  alert('New Campaign wizard — coming soon!');
+}
+
+// ─── CREATIVES ───
+function renderCreatives() {
+  const campSel = document.getElementById('creative-campaign-filter');
+  // Rebuild dropdown scoped to current client
+  campSel.innerHTML = '<option value="all">All Campaigns</option>';
+  if (true) {
+    const names = [...new Set(getClientCreatives().map(c=>c.campaign))];
+    names.forEach(n => { const o=document.createElement('option'); o.value=n; o.textContent=n; campSel.appendChild(o); });
+  }
+  const campFilter = campSel.value;
+
+  let data = getClientCreatives();
+  if (cmpCreativeFilter !== 'all') data = data.filter(c=>c.format===cmpCreativeFilter);
+  if (campFilter !== 'all') data = data.filter(c=>c.campaign===campFilter);
+
+  const rows = data.map(c => `<tr>
+    <td><div style="display:flex;align-items:center;gap:8px">
+      <div style="width:32px;height:32px;background:#F5F5F5;border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#aaa" stroke-width="1.8"><rect x="1" y="3" width="14" height="10" rx="1.5"/><path d="M5 10l2.5-3 2 2.5 1.5-2 2 2.5"/></svg>
+      </div>
+      <div><div style="font-weight:600;color:#111">${c.name}</div><div style="font-size:10.5px;color:#bbb">${c.campaign.split('|')[1]?.trim()||c.campaign}</div></div>
+    </div></td>
+    <td><span class="tag">${c.format}</span></td>
+    <td style="color:#555">${c.size}</td>
+    <td>${fmt.num(c.impr)}</td>
+    <td>${fmt.pct(c.ctr)}</td>
+    <td>${c.freq.toFixed(1)}</td>
+    <td>${c.view > 0 ? fmt.pct(c.view) : '—'}</td>
+    <td><span class="badge badge-${c.status}">${c.status}</span></td>
+  </tr>`).join('');
+
+  document.getElementById('creatives-table-wrap').innerHTML = `<table class="dt">
+    <thead><tr>
+      <th>Creative</th><th>Format</th><th>Size</th><th>Impressions</th><th>CTR</th><th>Frequency</th><th>Viewability</th><th>Status</th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
+function filterCreatives(f, btn) {
+  cmpCreativeFilter = f;
+  document.querySelectorAll('#page-creatives .ftab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderCreatives();
+}
+
+// ─── AUDIENCE ───
+function renderAudience() {
+  const rows = AUDIENCE_SEGS.map(s => `<tr>
+    <td><div style="font-weight:600;color:#111">${s.segment}</div><div style="font-size:10.5px;color:#bbb">${s.provider}</div></td>
+    <td>${fmt.num(s.impr)}</td>
+    <td>${fmt.pct(s.ctr)}</td>
+    <td>${s.conv.toLocaleString()}</td>
+    <td>${fmt.money(s.cpa)}</td>
+    <td>${fmt.money(s.spend)}</td>
+  </tr>`).join('');
+
+  document.getElementById('audience-table-wrap').innerHTML = `<table class="dt">
+    <thead><tr><th>Segment</th><th>Impressions</th><th>CTR</th><th>Conversions</th><th>CPA</th><th>Spend</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+
+  setTimeout(() => {
+    const ages = ['18–24','25–34','35–44','45–54','55–64','65+'];
+    const ageVals = [18,28,24,16,10,4];
+    initChart('chart-age', {
+      type:'bar',
+      data:{ labels:ages, datasets:[{
+        data:ageVals, backgroundColor:[AC,'#111',AC,'#111',AC,'#111'],
+        borderRadius:6, borderSkipped:false,
+      }]},
+      options:{...CHART_DEFAULTS,
+        scales:{
+          x:{grid:{display:false},ticks:{font:{size:10,family:'Inter'},color:'#bbb'}},
+          y:{grid:{color:'#F8F8F8',drawBorder:false},ticks:{font:{size:10,family:'Inter'},color:'#bbb',callback:v=>v+'%'}},
+        }
+      }
+    });
+
+    initChart('chart-gender', {
+      type:'bar',
+      data:{
+        labels:['Male','Female','Unknown'],
+        datasets:[{data:[48,46,6],backgroundColor:[AC,'#111','#E0E0E0'],borderRadius:6,borderSkipped:false}]
+      },
+      options:{...CHART_DEFAULTS,indexAxis:'y',
+        scales:{
+          x:{grid:{color:'#F8F8F8',drawBorder:false},ticks:{font:{size:10,family:'Inter'},color:'#bbb',callback:v=>v+'%'}},
+          y:{grid:{display:false},ticks:{font:{size:11,family:'Inter'},color:'#555'}},
+        }
+      }
+    });
+  }, 50);
+}
+
+// ─── INVENTORY ───
+function renderInventory() {
+  let data = PUBLISHERS;
+  if (invFilter !== 'all') {
+    if (invFilter === 'Other') data = data.filter(p=>!['Xandr','Google AdX'].includes(p.exchange));
+    else data = data.filter(p=>p.exchange===invFilter);
+  }
+
+  const rows = data.map(p => {
+    const bsCol = bsColor(p.bs);
+    return `<tr>
+      <td><div style="font-weight:600;color:#111">${p.domain}</div></td>
+      <td><span class="tag">${p.exchange}</span></td>
+      <td><span class="tag">${p.type}</span></td>
+      <td>${fmt.num(p.impr)}</td>
+      <td>${p.winRate.toFixed(1)}%</td>
+      <td>${fmt.cpm(p.cpm)}</td>
+      <td>${p.view > 0 ? fmt.pct(p.view) : '—'}</td>
+      <td>${fmt.pct(p.ctr)}</td>
+      <td><span style="font-size:12px;font-weight:700;color:${bsCol}">${p.bs.toFixed(1)}</span></td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('inventory-table-wrap').innerHTML = `<table class="dt">
+    <thead><tr>
+      <th>Domain</th><th>Exchange</th><th>Type</th><th>Impressions</th><th>Win Rate</th><th>CPM</th><th>Viewability</th><th>CTR</th><th>Brand Safety</th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
+function filterInventory(f, btn) {
+  invFilter = f;
+  document.querySelectorAll('#page-inventory .ftab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderInventory();
+}
+
+// ─── GEO & DEVICE ───
+function renderGeoPage() {
+  if (geoTab === 'geography') renderGeo();
+  else renderDeviceCharts();
+}
+
+function switchGeoTab(tab, btn) {
+  geoTab = tab;
+  document.querySelectorAll('#page-geo .ftab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('geo-geography').style.display = tab==='geography' ? 'block' : 'none';
+  document.getElementById('geo-device').style.display = tab==='device' ? 'block' : 'none';
+  if (tab==='geography') renderGeo();
+  else renderDeviceCharts();
+}
+
+function renderGeo() {
+  const rows = GEO.map(g => `<tr>
+    <td><div style="display:flex;align-items:center;gap:6px">
+      <span style="font-size:16px">${countryFlag(g.code)}</span>
+      <div style="font-weight:600;color:#111">${g.country}</div>
+    </div></td>
+    <td>${fmt.num(g.impr)}</td>
+    <td>${fmt.money(g.spend)}</td>
+    <td>${fmt.pct(g.ctr)}</td>
+    <td>${g.conv.toLocaleString()}</td>
+    <td>${fmt.money(g.cpa)}</td>
+  </tr>`).join('');
+
+  document.getElementById('geo-table-wrap').innerHTML = `<table class="dt">
+    <thead><tr><th>Country</th><th>Impressions</th><th>Spend</th><th>CTR</th><th>Conversions</th><th>CPA</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+
+  setTimeout(() => {
+    const top7 = GEO.slice(0,7);
+    initChart('chart-geo-bar', {
+      type:'bar',
+      data:{
+        labels: top7.map(g=>g.country),
+        datasets:[{data:top7.map(g=>g.impr),backgroundColor:top7.map((_,i)=>i===0?AC:'#E5E5E5'),borderRadius:8,borderSkipped:false}]
+      },
+      options:{...CHART_DEFAULTS,indexAxis:'y',
+        scales:{
+          x:{grid:{color:'#F8F8F8',drawBorder:false},ticks:{font:{size:10,family:'Inter'},color:'#bbb',callback:v=>fmt.num(v)}},
+          y:{grid:{display:false},ticks:{font:{size:11,family:'Inter'},color:'#555'}},
+        }
+      }
+    });
+  }, 50);
+}
+
+function countryFlag(code) {
+  const flags = {AU:'🇦🇺',NZ:'🇳🇿',US:'🇺🇸',GB:'🇬🇧',SG:'🇸🇬',CA:'🇨🇦',HK:'🇭🇰',DE:'🇩🇪',JP:'🇯🇵',FR:'🇫🇷'};
+  return flags[code] || '🌐';
+}
+
+function renderDeviceCharts() {
+  setTimeout(() => {
+    const deviceData = [{label:'Mobile',val:'52%',raw:52},{label:'Desktop',val:'34%',raw:34},{label:'Tablet',val:'9%',raw:9},{label:'CTV',val:'5%',raw:5}];
+    const osData = [{label:'iOS',val:'31%',raw:31},{label:'Android',val:'28%',raw:28},{label:'Windows',val:'22%',raw:22},{label:'macOS',val:'12%',raw:12},{label:'Other',val:'7%',raw:7}];
+    const brData = [{label:'Chrome',val:'44%',raw:44},{label:'Safari',val:'28%',raw:28},{label:'Firefox',val:'10%',raw:10},{label:'Edge',val:'9%',raw:9},{label:'Other',val:'9%',raw:9}];
+    const cols = [AC,'#111','#F5B8A9','#D1D5DB','#E5E5E5'];
+
+    [['chart-device-type',deviceData,'legend-device-type'],
+     ['chart-os',osData,'legend-os'],
+     ['chart-browser',brData,'legend-browser']].forEach(([id,data,lid]) => {
+      initChart(id, {type:'doughnut',data:{labels:data.map(d=>d.label),datasets:[{data:data.map(d=>d.raw),backgroundColor:cols,borderWidth:0,hoverOffset:4}]},options:{...CHART_DEFAULTS,cutout:'65%'}});
+      donutLegend(document.getElementById(lid), data, cols);
+    });
+  }, 50);
+}
+
+// ─── REPORTS ───
+function renderReports() {
+  document.getElementById('saved-reports-list').innerHTML = [
+    {name:'Weekly Performance Summary',date:'Jun 2'},
+    {name:'Campaign ROI Analysis',date:'May 28'},
+    {name:'Publisher Breakdown Q2',date:'May 20'},
+  ].map(r=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);cursor:pointer" class="notif-item" style="padding:6px 0">
+    <div style="font-size:12px;color:#333">${r.name}</div>
+    <div style="font-size:10.5px;color:#bbb">${r.date}</div>
+  </div>`).join('');
+  renderReportChart();
+}
+
+function renderReportChart() {
+  const metric = document.getElementById('report-metric')?.value || 'spend';
+  const dimension = document.getElementById('report-dimension')?.value || 'daily';
+  const days = parseInt(document.getElementById('report-range')?.value || '30');
+  const series = DAILY_90.slice(-days);
+
+  const titles = {daily:`Daily ${metric.charAt(0).toUpperCase()+metric.slice(1)} Trend`,campaign:'By Campaign',device:'By Device',geo:'By Country'};
+  const el = document.getElementById('report-chart-title');
+  if (el) el.textContent = titles[dimension];
+
+  setTimeout(() => {
+    if (dimension === 'daily') {
+      initChart('chart-report', {type:'line',data:{
+        labels:series.map(d=>d.label),
+        datasets:[{label:metric,data:series.map(d=>d[metric]||0),borderColor:AC,backgroundColor:'rgba(232,96,76,0.07)',fill:true,tension:0.4,borderWidth:2.5,pointRadius:0,pointHoverRadius:4}]
+      },options:{...CHART_DEFAULTS,scales:{x:{grid:{display:false},ticks:{font:{size:10,family:'Inter'},color:'#bbb',maxTicksLimit:10}},y:{grid:{color:'#F8F8F8'},ticks:{font:{size:10,family:'Inter'},color:'#bbb'}}}}});
+    } else if (dimension === 'campaign') {
+      const data = getClientCampaigns().map(c=>({label:c.name.split('|')[1]?.trim()||c.name.split(' ').slice(-2).join(' '),val:c[metric]||c.spend}));
+      initChart('chart-report', {type:'bar',data:{labels:data.map(d=>d.label),datasets:[{data:data.map(d=>d.val),backgroundColor:data.map((_,i)=>i%2===0?AC:'#111'),borderRadius:8,borderSkipped:false}]},options:{...CHART_DEFAULTS,scales:{x:{grid:{display:false},ticks:{font:{size:9,family:'Inter'},color:'#bbb'}},y:{grid:{color:'#F8F8F8'},ticks:{font:{size:10,family:'Inter'},color:'#bbb'}}}}});
+    } else if (dimension === 'device') {
+      const labels=['Mobile','Desktop','Tablet','CTV'];
+      const vals=[52,34,9,5].map(v=>Math.round(v/100*(metric==='spend'?87432:metric==='impr'?24500000:metric==='clicks'?48200:1240)));
+      initChart('chart-report', {type:'doughnut',data:{labels,datasets:[{data:vals,backgroundColor:[AC,'#111','#F5B8A9','#D1D5DB'],borderWidth:0}]},options:{...CHART_DEFAULTS,cutout:'60%',plugins:{...CHART_DEFAULTS.plugins,legend:{display:true,position:'right',labels:{font:{size:11,family:'Inter'},color:'#555',padding:10}}}}});
+    } else {
+      const data = GEO.slice(0,8);
+      initChart('chart-report', {type:'bar',data:{labels:data.map(g=>g.country),datasets:[{data:data.map(g=>metric==='spend'?g.spend:metric==='impr'?g.impr:g.conv),backgroundColor:data.map((_,i)=>i===0?AC:'#E5E5E5'),borderRadius:6,borderSkipped:false}]},options:{...CHART_DEFAULTS,scales:{x:{grid:{display:false},ticks:{font:{size:10,family:'Inter'},color:'#bbb',maxRotation:30}},y:{grid:{color:'#F8F8F8'},ticks:{font:{size:10,family:'Inter'},color:'#bbb'}}}}});
+    }
+  }, 50);
+}
+
+function exportCSV() {
+  const series = getDailySeries();
+  const rows = [['Date','Spend','Impressions','Clicks','Conversions'], ...series.map(d=>[d.date,d.spend,d.impr,d.clicks,d.conv])];
+  const csv = rows.map(r=>r.join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download = 'gomobile-report.csv';
+  a.click();
+}
+
+// ─── SETTINGS ───
+function renderSettingsPage() {
+  renderPixelsTable();
+  renderSafetySettings();
+  renderTeamTable();
+  if (currentClient?.isAdmin) renderClientsTable();
+}
+
+// ─── CLIENT MANAGEMENT ───
+let ncSelectedColor = '#E8604C';
+
+function switchSettingsTab(tab, btn) {
+  settingsTab = tab;
+  document.querySelectorAll('#page-settings .ftab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  ['account','clients','pixels','safety','team'].forEach(t => {
+    const el = document.getElementById('settings-'+t);
+    if (el) el.style.display = t===tab ? 'block' : 'none';
+  });
+  if (tab === 'clients') renderClientsTable();
+}
+
+function renderClientsTable() {
+  const allClients = CLIENTS.filter(c => !c.isAdmin);
+  const active = allClients.filter(c => !c.archived);
+  const archived = allClients.filter(c => c.archived);
+
+  function buildRow(c, isArchived) {
+    const campaignCount = CAMPAIGNS.filter(x => x.clientId === c.id).length;
+    const activeCount = CAMPAIGNS.filter(x => x.clientId === c.id && x.status === 'active').length;
+    const hasReport = !!loadReportData(c.id);
+    return `<tr class="${isArchived ? 'client-archived-row' : ''}">
+      <td>
+        <div style="display:flex;align-items:center;gap:10px">
+          <div style="width:32px;height:32px;border-radius:50%;background:${c.color};display:flex;align-items:center;justify-content:center;flex-shrink:0;${isArchived?'filter:grayscale(1)':''}">
+            <span style="color:#fff;font-size:11px;font-weight:700">${c.initials}</span>
+          </div>
+          <div>
+            <div style="font-weight:600;color:${isArchived?'#aaa':'#111'}">${c.name}</div>
+            <div style="font-size:10.5px;color:#bbb">${c.shortName||c.name}</div>
+          </div>
+        </div>
+      </td>
+      <td style="font-family:monospace;font-size:12px;color:#555">${c.email}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:6px">
+          <input type="password" value="${c.password}" id="pw-${c.id}" style="border:1px solid #E5E5E5;border-radius:8px;padding:4px 8px;font-size:12px;font-family:monospace;width:110px;outline:none" readonly>
+          <button onclick="togglePwVisibility('${c.id}')" style="background:none;border:none;cursor:pointer;font-size:11px;color:var(--ac);font-weight:600">Show</button>
+          <button onclick="copyToClipboard('${c.password}')" style="background:none;border:none;cursor:pointer;font-size:11px;color:#888">Copy</button>
+        </div>
+      </td>
+      <td>
+        <div style="font-weight:600;color:#111">${campaignCount}</div>
+        <div style="font-size:10.5px;color:#bbb">${activeCount} active</div>
+      </td>
+      <td>
+        <span class="badge ${isArchived ? 'badge-archived' : 'badge-active'}">${isArchived ? 'archived' : 'active'}</span>
+        ${hasReport ? `<span class="badge" style="background:#DCFCE7;color:#16A34A;margin-left:4px">report</span>` : ''}
+      </td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          ${!isArchived ? `
+            <button class="btn btn-secondary btn-sm" onclick="adminSwitchToClient('${c.id}')">View as</button>
+            <button class="btn btn-secondary btn-sm" onclick="navigateReportForClient('${c.id}')">Report</button>
+            <button class="btn btn-secondary btn-sm" style="color:#D97706" onclick="archiveClient('${c.id}')">Archive</button>
+          ` : `
+            <button class="btn btn-secondary btn-sm" onclick="unarchiveClient('${c.id}')">Reactivate</button>
+          `}
+          <button class="btn btn-secondary btn-sm" style="color:#DC2626" onclick="confirmDeleteClient('${c.id}')">Remove</button>
+        </div>
+      </td>
+    </tr>`;
+  }
+
+  const thead = `<thead><tr><th>Client</th><th>Login Email</th><th>Password</th><th>Campaigns</th><th>Status</th><th>Actions</th></tr></thead>`;
+
+  let html = '';
+  if (active.length) {
+    html += `<table class="dt">${thead}<tbody>${active.map(c => buildRow(c, false)).join('')}</tbody></table>`;
+  } else {
+    html += `<div style="padding:24px;text-align:center;color:#bbb;font-size:13px">No active clients — click "+ New Client" to add one</div>`;
+  }
+
+  if (archived.length) {
+    html += `<div style="margin-top:20px">
+      <div style="font-size:11.5px;font-weight:600;color:#bbb;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;padding:0 4px">Archived Clients (${archived.length})</div>
+      <table class="dt">${thead}<tbody>${archived.map(c => buildRow(c, true)).join('')}</tbody></table>
+    </div>`;
+  }
+
+  document.getElementById('clients-table-wrap').innerHTML = html;
+}
+
+function togglePwVisibility(id) {
+  const input = document.getElementById('pw-'+id);
+  const btn = input.nextElementSibling;
+  if (input.type === 'password') { input.type = 'text'; btn.textContent = 'Hide'; }
+  else { input.type = 'password'; btn.textContent = 'Show'; }
+}
+
+function copyToClipboard(text) {
+  navigator.clipboard?.writeText(text).then(() => {
+    // tiny toast
+    const t = document.createElement('div');
+    t.textContent = 'Copied!';
+    t.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:8px 16px;border-radius:999px;font-size:12px;font-weight:600;z-index:9999;opacity:1;transition:opacity .4s';
+    document.body.appendChild(t);
+    setTimeout(() => { t.style.opacity='0'; setTimeout(()=>t.remove(),400); }, 1500);
+  });
+}
+
+function adminSwitchToClient(clientId) {
+  viewingClient = CLIENTS.find(c => c.id === clientId);
+  updateClientContext();
+  navigate('overview');
+}
+
+function confirmDeleteClient(id) {
+  const c = CLIENTS.find(x => x.id === id);
+  if (!c) return;
+  if (!confirm(`Remove "${c.name}"?\n\nThis will delete their login access. Their campaigns will remain in the system.`)) return;
+  const idx = CLIENTS.findIndex(x => x.id === id);
+  if (idx >= 0) CLIENTS.splice(idx, 1);
+  saveClients();
+  renderClientsTable();
+}
+
+function editClientCampaigns(clientId) {
+  adminSwitchToClient(clientId);
+  navigate('campaigns');
+}
+
+function navigateReportForClient(clientId) {
+  // Switch to viewing that client and open Campaign Report page with their data
+  viewingClient = CLIENTS.find(c => c.id === clientId);
+  updateClientContext();
+  navigate('campaign-report');
+  // Pre-select this client in the report selector
+  setTimeout(() => {
+    const sel = document.getElementById('cr-client-selector');
+    if (sel) { sel.value = clientId; onCrClientChange(); }
+  }, 80);
+}
+
+function saveClients() {
+  try {
+    const defaultIds = ['admin','techcorp','retailbrand','financegroup'];
+    const custom = CLIENTS.filter(c => !defaultIds.includes(c.id));
+    localStorage.setItem('dsp_custom_clients', JSON.stringify(custom));
+  } catch(e) {}
+}
+
+function loadCustomClients() {
+  try {
+    const saved = localStorage.getItem('dsp_custom_clients');
+    if (saved) JSON.parse(saved).forEach(c => { if (!CLIENTS.find(x=>x.id===c.id)) CLIENTS.push(c); });
+  } catch(e) {}
+}
+
+// ─── NEW CLIENT MODAL ───
+function openNewClientModal() {
+  // Populate campaign selector
+  const sel = document.getElementById('nc-campaigns');
+  sel.innerHTML = CAMPAIGNS.map(c =>
+    `<option value="${c.id}">${c.name}</option>`
+  ).join('');
+  ncSelectedColor = '#E8604C';
+  document.getElementById('nc-name').value = '';
+  document.getElementById('nc-initials').value = '';
+  document.getElementById('nc-email').value = '';
+  document.getElementById('nc-password').value = '';
+  document.getElementById('nc-error').textContent = '';
+  ncUpdatePreview();
+  const overlay = document.getElementById('new-client-overlay');
+  overlay.style.display = 'flex';
+}
+
+function closeNewClientModal() {
+  document.getElementById('new-client-overlay').style.display = 'none';
+}
+
+function selectColor(el) {
+  document.querySelectorAll('.nc-color').forEach(c => {
+    c.style.border = '2px solid transparent';
+    c.style.outline = 'none';
+  });
+  ncSelectedColor = el.dataset.color;
+  el.style.border = `2px solid ${ncSelectedColor}`;
+  el.style.outline = `2px solid ${ncSelectedColor}44`;
+  ncUpdatePreview();
+}
+
+function ncAutoFill() {
+  const name = document.getElementById('nc-name').value;
+  // Auto-generate initials from company name
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  const initials = words.length >= 2
+    ? (words[0][0] + words[1][0]).toUpperCase()
+    : name.slice(0,2).toUpperCase();
+  document.getElementById('nc-initials').value = initials;
+  // Auto-suggest email
+  const slug = name.toLowerCase().replace(/[^a-z0-9]/g,'');
+  if (slug) document.getElementById('nc-email').value = `client@${slug}.com`;
+  ncUpdatePreview();
+}
+
+function generatePassword() {
+  const chars = 'abcdefghijkmnpqrstuvwxyz23456789';
+  const pw = Array.from({length:10}, () => chars[Math.floor(Math.random()*chars.length)]).join('');
+  document.getElementById('nc-password').value = pw;
+  ncUpdatePreview();
+}
+
+function ncUpdatePreview() {
+  const name = document.getElementById('nc-name').value || 'New Client';
+  const initials = document.getElementById('nc-initials').value || '??';
+  const email = document.getElementById('nc-email').value || 'client@example.com';
+  const pw = document.getElementById('nc-password').value;
+  document.getElementById('nc-preview-avatar').style.background = ncSelectedColor;
+  document.getElementById('nc-preview-initials').textContent = initials.toUpperCase();
+  document.getElementById('nc-preview-name').textContent = name;
+  document.getElementById('nc-preview-email').textContent = email;
+  document.getElementById('nc-preview-creds').textContent = pw ? `${email} / ${pw}` : '';
+}
+
+function createClient() {
+  const name = document.getElementById('nc-name').value.trim();
+  const initials = document.getElementById('nc-initials').value.trim().toUpperCase();
+  const email = document.getElementById('nc-email').value.trim().toLowerCase();
+  const password = document.getElementById('nc-password').value;
+  const errEl = document.getElementById('nc-error');
+
+  if (!name) { errEl.textContent = 'Company name is required.'; return; }
+  if (!email || !email.includes('@')) { errEl.textContent = 'Valid email is required.'; return; }
+  if (password.length < 6) { errEl.textContent = 'Password must be at least 6 characters.'; return; }
+  if (CLIENTS.find(c => c.email === email)) { errEl.textContent = 'An account with this email already exists.'; return; }
+
+  const id = name.toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,20) + '_' + Date.now().toString(36);
+  const shortName = name.split(' ').slice(0,2).join(' ');
+
+  // Assign campaigns
+  const sel = document.getElementById('nc-campaigns');
+  const assignedIds = Array.from(sel.selectedOptions).map(o => parseInt(o.value));
+  assignedIds.forEach(cid => {
+    const camp = CAMPAIGNS.find(c => c.id === cid);
+    if (camp) camp.clientId = id;
+  });
+
+  CLIENTS.push({ id, name, shortName, email, password, isAdmin:false, color:ncSelectedColor, initials: initials||name.slice(0,2).toUpperCase() });
+  saveClients();
+  closeNewClientModal();
+  renderClientsTable();
+  rebuildClientSwitcher();
+  copyToClipboard(`Email: ${email}\nPassword: ${password}`);
+  showToast(`✓ <strong>${name}</strong> created — credentials copied`);
+}
+
+// switchSettingsTab defined in client management section above
+
+function renderPixelsTable() {
+  const rows = PIXELS.map(p=>`<tr>
+    <td style="font-weight:600;color:#111">${p.name}</td>
+    <td><code style="font-size:11px;background:#F5F5F5;padding:2px 6px;border-radius:4px">${p.id}</code></td>
+    <td>${p.fires.toLocaleString()}</td>
+    <td style="color:#555">${p.lastFire}</td>
+    <td><span class="badge badge-${p.status}">${p.status}</span></td>
+    <td><button class="btn btn-secondary btn-sm">Copy Tag</button></td>
+  </tr>`).join('');
+  const el = document.getElementById('pixels-table-wrap');
+  if (el) el.innerHTML = `<table class="dt"><thead><tr><th>Pixel Name</th><th>Tag ID</th><th>Fires (30D)</th><th>Last Fire</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function renderSafetySettings() {
+  const cats = ['Adult Content','Violence & Gore','Hate Speech','Illegal Content','Fake News','Gambling','Tobacco & Vaping','Cryptocurrency'];
+  const blocked = ['adult.com','gambling-site.com','fake-news-site.net'];
+  const el = document.getElementById('safety-categories');
+  if (el) el.innerHTML = cats.map(c=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)"><span style="font-size:13px;color:#333">${c}</span><label style="cursor:pointer;display:flex;align-items:center;gap:6px"><input type="checkbox" checked style="accent-color:var(--ac)"> <span style="font-size:11.5px;color:#888">Blocked</span></label></div>`).join('');
+  const bd = document.getElementById('blocked-domains');
+  if (bd) bd.innerHTML = blocked.map(d=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)"><span style="font-size:13px;color:#333">${d}</span><button style="background:none;border:none;cursor:pointer;font-size:12px;color:#DC2626;font-weight:600">Remove</button></div>`).join('');
+}
+
+function renderTeamTable() {
+  const rows = TEAM.map(m=>`<tr>
+    <td><div style="display:flex;align-items:center;gap:8px">
+      <div style="width:28px;height:28px;border-radius:50%;background:#F5F5F5;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#555">${m.name.split(' ').map(n=>n[0]).join('')}</div>
+      <div><div style="font-weight:600;color:#111">${m.name}</div><div style="font-size:10.5px;color:#bbb">${m.email}</div></div>
+    </div></td>
+    <td><span class="tag">${m.role}</span></td>
+    <td style="color:#888">${m.last}</td>
+    <td><span class="badge badge-${m.status}">${m.status}</span></td>
+    <td><button class="btn btn-secondary btn-sm">Edit</button></td>
+  </tr>`).join('');
+  const el = document.getElementById('team-table-wrap');
+  if (el) el.innerHTML = `<table class="dt"><thead><tr><th>Member</th><th>Role</th><th>Last Active</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+// ─── CAMPAIGN DETAIL PAGE ───
+function saveCampaignReport(cid, daily, breakdowns, locations, publishers) {
+  try { localStorage.setItem(`dsp_cr_${cid}`, JSON.stringify({daily, breakdowns:breakdowns||[], locations:locations||null, publishers:publishers||null})); } catch(e) {}
+}
+function loadCampaignReport(cid) {
+  try { const r = localStorage.getItem(`dsp_cr_${cid}`); return r ? JSON.parse(r) : null; } catch(e) { return null; }
+}
+
+function renderCampaignDetailPage() {
+  const c = CAMPAIGNS.find(x => x.id === currentCampaignId);
+  if (!c) return;
+
+  document.getElementById('cd-name').textContent = c.name;
+  document.getElementById('cd-meta').textContent = `${c.type} · ${c.start} → ${c.end} · ${c.advertiser}`;
+  document.getElementById('cd-badge').innerHTML = `<span class="badge badge-${c.status}">${c.status}</span>`;
+  document.getElementById('cd-actions').innerHTML = `
+    <button class="btn btn-secondary btn-sm" onclick="togglePause(${c.id});renderCampaignDetailPage()">${c.status==='active'?'Pause':'Resume'}</button>
+    <button class="btn btn-secondary btn-sm admin-only" style="${currentClient?.isAdmin?'':'display:none'}">Edit Settings</button>
+  `;
+
+  // Reset to overview tab on fresh navigation
+  document.querySelectorAll('#cd-tabs .ftab').forEach((b,i) => b.classList.toggle('active', i===0));
+  ['overview','report','audience','inventory','geodevice'].forEach(t => {
+    const el = document.getElementById(`cd-tab-${t}`);
+    if (el) el.style.display = t === cdCurrentTab ? 'block' : 'none';
+  });
+
+  renderCdOverview(c);
+}
+
+function switchCampaignTab(tab, btn) {
+  cdCurrentTab = tab;
+  ['overview','report','audience','inventory','geodevice'].forEach(t => {
+    const el = document.getElementById(`cd-tab-${t}`);
+    if (el) el.style.display = t === tab ? 'block' : 'none';
+  });
+  document.querySelectorAll('#cd-tabs .ftab').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+
+  const c = CAMPAIGNS.find(x => x.id === currentCampaignId);
+  if (!c) return;
+  if (tab === 'overview') renderCdOverview(c);
+  else if (tab === 'report') renderCdReport(c);
+  else if (tab === 'audience') renderCdAudience();
+  else if (tab === 'inventory') renderCdInventory('all');
+  else if (tab === 'geodevice') renderCdGeoDevice();
+}
+
+function renderCdOverview(c) {
+  const p = pacing(c);
+  const pc = pacingColor(p);
+  document.getElementById('cd-kpis').innerHTML = [
+    {label:'Total Spend', val:fmt.money(c.spend), sub:`of ${fmt.money(c.budget)}`},
+    {label:'Impressions', val:fmt.num(c.impr), sub:`${fmt.num(c.clicks)} clicks`},
+    {label:'CTR', val:fmt.pct(c.ctr), sub:`CPM ${fmt.cpm(c.cpm)}`},
+    {label:'Pacing', val:p.toFixed(0)+'%', sub:p>=90&&p<=110?'On track':p<80?'Underpacing':'Overpacing', col:pc},
+  ].map(k=>`<div class="kpi-card">
+    <div class="kpi-label">${k.label}</div>
+    <div class="kpi-value" style="color:${k.col||'#111'}">${k.val}</div>
+    <div style="font-size:10.5px;color:#bbb;margin-top:4px">${k.sub}</div>
+  </div>`).join('');
+
+  document.getElementById('cd-flight').innerHTML = `
+    <div class="mrow"><span style="color:#888">Start Date</span><span style="font-weight:600">${c.start}</span></div>
+    <div class="mrow"><span style="color:#888">End Date</span><span style="font-weight:600">${c.end}</span></div>
+    <div class="mrow"><span style="color:#888">Type</span><span style="font-weight:600">${c.type}</span></div>
+    <div class="mrow"><span style="color:#888">Freq Cap</span><span style="font-weight:600">${c.freq.toFixed(1)}x avg</span></div>
+    <div class="mrow"><span style="color:#888">Viewability</span><span style="font-weight:600">${c.view>0?fmt.pct(c.view):'N/A'}</span></div>
+    <div class="mrow"><span style="color:#888">ROAS</span><span style="font-weight:600">${c.roas.toFixed(1)}x</span></div>`;
+
+  const budgetPct = Math.min((c.spend/c.budget)*100, 110);
+  document.getElementById('cd-pacing-wrap').innerHTML = `
+    <div style="font-size:12px;font-weight:600;color:#555;margin-bottom:6px">Budget Utilisation</div>
+    <div class="prog-bg"><div class="prog-fill" style="width:${Math.min(budgetPct,100)}%;background:${pc}"></div></div>
+    <div style="display:flex;justify-content:space-between;margin-top:4px">
+      <span style="font-size:10.5px;color:#bbb">${fmt.money(c.spend)} spent</span>
+      <span style="font-size:10.5px;color:#bbb">${budgetPct.toFixed(1)}%</span>
+    </div>`;
+
+  const creatives = CREATIVES.filter(x => x.campaign === c.name);
+  document.getElementById('cd-creatives-wrap').innerHTML = creatives.length
+    ? `<table class="dt"><thead><tr><th>Creative</th><th>Format</th><th>Size</th><th>Impressions</th><th>CTR</th><th>Viewability</th><th>Status</th></tr></thead>
+       <tbody>${creatives.map(cr=>`<tr>
+         <td><div style="font-weight:600;color:#111">${cr.name}</div></td>
+         <td><span class="tag">${cr.format}</span></td><td style="color:#555">${cr.size}</td>
+         <td>${fmt.num(cr.impr)}</td><td>${fmt.pct(cr.ctr)}</td>
+         <td>${cr.view>0?fmt.pct(cr.view):'—'}</td>
+         <td><span class="badge badge-${cr.status}">${cr.status}</span></td>
+       </tr>`).join('')}</tbody></table>`
+    : `<div style="padding:16px;color:#bbb;font-size:13px">No creatives assigned to this campaign.</div>`;
+
+  setTimeout(() => renderCdPerfChart(), 50);
+}
+
+function renderCdPerfChart() {
+  const c = CAMPAIGNS.find(x => x.id === currentCampaignId);
+  if (!c) return;
+  const metric = document.getElementById('cd-perf-metric')?.value || 'spend';
+  const series = getDailySeries().slice(-14);
+  const share = c.spend / CAMPAIGNS.reduce((a,x)=>a+x.spend,0);
+  initChart('cd-chart-perf', {
+    type:'line',
+    data:{
+      labels: series.map(d=>d.label),
+      datasets:[{
+        data: series.map(d => Math.round(d[metric] * share * (0.8 + Math.random()*0.4))),
+        borderColor: AC, backgroundColor:'rgba(232,96,76,0.07)', fill:true,
+        tension:0.3, cubicInterpolationMode:'monotone', borderWidth:2.5,
+        pointRadius:0, pointHoverRadius:5, pointHoverBackgroundColor:AC,
+        pointHoverBorderColor:'#fff', pointHoverBorderWidth:2,
+      }]
+    },
+    options:{...CHART_DEFAULTS, scales:{
+      x:{grid:{display:false}, ticks:{font:{size:10,family:'Inter'},color:'#bbb',maxTicksLimit:7}},
+      y:{grid:{color:'#F8F8F8'}, ticks:{font:{size:10,family:'Inter'},color:'#bbb',
+        callback: v => metric==='spend'?'$'+fmt.num(v):fmt.num(v)}}
+    }}
+  });
+}
+
+function renderCdReport(c) {
+  const saved = loadCampaignReport(c.id);
+  const isAdmin = currentClient?.isAdmin;
+
+  document.getElementById('cd-report-pending').style.display = 'none';
+  document.getElementById('cd-report-upload').style.display = 'none';
+  document.getElementById('cd-report-data').style.display = 'none';
+
+  if (saved) {
+    cdDailyData = saved.daily;
+    cdBreakdowns = saved.breakdowns || [];
+    cdLocations = saved.locations || null;
+    cdPublishers = saved.publishers || null;
+    document.getElementById('cd-report-data').style.display = 'block';
+    renderCdReportData(c);
+    // show replace buttons for admin
+    document.getElementById('cd-report-admin-actions').innerHTML = isAdmin ? `
+      <button class="btn btn-secondary btn-sm" onclick="document.getElementById('cd-xlsx-input').click()">↑ Replace File</button>
+      <button class="btn btn-secondary btn-sm" onclick="cdExportCSV()">↓ Export CSV</button>
+      <button class="btn btn-secondary btn-sm" style="color:#DC2626" onclick="cdClearReport()">Clear</button>
+    ` : '';
+    if (isAdmin) {
+      // keep upload inputs accessible but hidden
+      document.getElementById('cd-report-upload').style.display = 'none';
+    }
+  } else if (isAdmin) {
+    document.getElementById('cd-report-upload').style.display = 'block';
+  } else {
+    document.getElementById('cd-report-pending').style.display = 'block';
+  }
+}
+
+function renderCdReportData(c) {
+  if (!cdDailyData) return;
+  const d = cdDailyData;
+  document.getElementById('cd-report-title').textContent = d.campaignName;
+  document.getElementById('cd-report-meta').textContent = `${d.dataRows.length} days · ${d.dataRows[0]?.date} → ${d.dataRows[d.dataRows.length-1]?.date} · IDR`;
+
+  const t = d.totals;
+  document.getElementById('cd-report-kpis').innerHTML = [
+    {label:'Sessions', val:t.sessions.toLocaleString(), sub:d.kpiTarget?`KPI: ${d.kpiTarget.toLocaleString()}`:'', col:d.kpiTarget&&t.sessions>=d.kpiTarget?'#16A34A':'#111'},
+    {label:'Impressions', val:fmt.num(t.impressions), sub:`${t.clicks.toLocaleString()} clicks`},
+    {label:'CTR', val:t.ctr.toFixed(2)+'%', sub:'Click-through rate'},
+    {label:'CR', val:t.cr.toFixed(2)+'%', sub:'Session conversion'},
+    {label:'Total Spend', val:fmtIDR(t.spend), sub:d.totalBudget?`Budget: ${fmtIDR(d.totalBudget)}`:''},
+    {label:'CPS', val:fmtIDR(t.cps||1700), sub:'Cost per session'},
+  ].map(k=>`<div class="kpi-card"><div class="kpi-label">${k.label}</div>
+    <div class="kpi-value" style="font-size:18px;color:${k.col||'#111'}">${k.val}</div>
+    <div style="font-size:10.5px;color:#bbb;margin-top:4px">${k.sub||''}</div></div>`).join('');
+
+  const spendPct = d.totalBudget ? Math.min((t.spend/d.totalBudget)*100,110) : 0;
+  const sessKpiPct = d.kpiTarget ? Math.min((t.sessions/d.kpiTarget)*100,200) : 0;
+  document.getElementById('cd-report-progress').innerHTML = `
+    ${d.totalBudget?`<div style="margin-bottom:18px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="font-size:12px;font-weight:600;color:#555">Budget Utilisation</span><span style="font-size:12px;font-weight:700;color:${spendPct>100?'#DC2626':spendPct>85?'#D97706':'#16A34A'}">${spendPct.toFixed(1)}%</span></div>
+      <div class="prog-bg"><div class="prog-fill" style="width:${Math.min(spendPct,100)}%;background:${spendPct>100?'#DC2626':spendPct>85?'#D97706':'#16A34A'}"></div></div>
+      <div style="display:flex;justify-content:space-between;margin-top:4px"><span style="font-size:10.5px;color:#bbb">${fmtIDR(t.spend)}</span><span style="font-size:10.5px;color:#bbb">${fmtIDR(d.totalBudget)}</span></div>
+    </div>`:''}
+    ${d.kpiTarget?`<div style="margin-bottom:18px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="font-size:12px;font-weight:600;color:#555">KPI Achievement</span><span style="font-size:12px;font-weight:700;color:${sessKpiPct>=100?'#16A34A':sessKpiPct>=70?'#D97706':'#DC2626'}">${sessKpiPct.toFixed(1)}%</span></div>
+      <div class="prog-bg"><div class="prog-fill" style="width:${Math.min(sessKpiPct,100)}%;background:${sessKpiPct>=100?'#16A34A':sessKpiPct>=70?'#D97706':'#DC2626'}"></div></div>
+      <div style="display:flex;justify-content:space-between;margin-top:4px"><span style="font-size:10.5px;color:#bbb">${t.sessions.toLocaleString()}</span><span style="font-size:10.5px;color:#bbb">${d.kpiTarget.toLocaleString()}</span></div>
+    </div>`:''}
+    <div class="stat-row"><span style="color:#888">Total Reach</span><span style="font-weight:600">${t.reach.toLocaleString()}</span></div>
+    <div class="stat-row"><span style="color:#888">Avg Daily Sessions</span><span style="font-weight:600">${Math.round(t.sessions/d.dataRows.length).toLocaleString()}</span></div>
+    <div class="stat-row"><span style="color:#888">Best Day</span><span style="font-weight:600">${(()=>{const b=d.dataRows.reduce((a,r)=>r.sessions>a.sessions?r:a,d.dataRows[0]);return `${b.date} · ${b.sessions.toLocaleString()}`;})()}</span></div>`;
+
+  document.getElementById('cd-daily-badge').textContent = `${d.dataRows.length} days · ${t.sessions.toLocaleString()} sessions`;
+
+  const rows = d.dataRows.map(r=>`<tr>
+    <td style="font-weight:600;color:#111;white-space:nowrap">${r.date}</td>
+    <td>${r.reach.toLocaleString()}</td><td>${r.impressions.toLocaleString()}</td>
+    <td>${r.clicks.toLocaleString()}</td><td>${r.ctr.toFixed(2)}%</td>
+    <td><span style="font-weight:700;color:#111">${r.sessions.toLocaleString()}</span></td>
+    <td>${r.cr.toFixed(2)}%</td><td>${fmtIDR(r.cps)}</td><td>${fmtIDR(r.spend)}</td>
+  </tr>`).join('');
+  document.getElementById('cd-daily-table').innerHTML = `<table class="dt">
+    <thead><tr><th>Date</th><th>Reach</th><th>Impressions</th><th>Clicks</th><th>CTR</th><th>Sessions</th><th>CR</th><th>CPS</th><th>Spend (IDR)</th></tr></thead>
+    <tbody>${rows}<tr style="background:#FAFAFA;font-weight:700">
+      <td style="font-weight:800">Total</td><td>${t.reach.toLocaleString()}</td><td>${t.impressions.toLocaleString()}</td>
+      <td>${t.clicks.toLocaleString()}</td><td>${t.ctr.toFixed(2)}%</td>
+      <td style="color:var(--ac)">${t.sessions.toLocaleString()}</td><td>${t.cr.toFixed(2)}%</td><td>—</td><td>${fmtIDR(t.spend)}</td>
+    </tr></tbody></table>`;
+
+  setTimeout(() => updateCdDailyChart(), 50);
+}
+
+function updateCdDailyChart() {
+  if (!cdDailyData) return;
+  const metric = document.getElementById('cd-daily-metric')?.value || 'sessions';
+  const rows = cdDailyData.dataRows;
+  const vals = rows.map(r => r[metric]);
+  const avg = vals.reduce((a,v)=>a+v,0)/vals.length;
+  initChart('cd-chart-daily', {
+    type:'bar',
+    data:{ labels:rows.map(r=>r.date), datasets:[
+      {type:'bar', data:vals, backgroundColor:vals.map(v=>v>=avg?AC:'rgba(232,96,76,0.35)'), borderRadius:4, borderSkipped:false},
+      {type:'line', data:vals.map((_,i)=>{const s=vals.slice(Math.max(0,i-3),i+4);return Math.round(s.reduce((a,v)=>a+v,0)/s.length);}),
+        borderColor:'#111', borderWidth:1.5, borderDash:[4,3], fill:false, tension:0.3, cubicInterpolationMode:'monotone', pointRadius:0}
+    ]},
+    options:{...CHART_DEFAULTS, scales:{
+      x:{grid:{display:false}, ticks:{font:{size:9,family:'Inter'},color:'#bbb',maxTicksLimit:10,maxRotation:30}},
+      y:{grid:{color:'#F8F8F8'}, ticks:{font:{size:10,family:'Inter'},color:'#bbb',
+        callback:v=>metric==='spend'?fmtIDR(v):metric.includes('ctr')||metric==='cr'?v.toFixed(1)+'%':fmt.num(v)}}
+    }}
+  });
+}
+
+function cdHandleFile(input) {
+  const file = input.files[0]; if (!file) return;
+  input.value = '';
+  if (file.name.endsWith('.xlsx')) {
+    cdReadXLSX(file);
+  } else if (file.name.endsWith('.csv')) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      cdDailyData = parseDailyCSV(parseCSVText(e.target.result));
+      saveCampaignReport(currentCampaignId, cdDailyData, cdBreakdowns, cdLocations, cdPublishers);
+      renderCdReport(CAMPAIGNS.find(x=>x.id===currentCampaignId));
+    };
+    reader.readAsText(file);
+  }
+}
+
+function cdHandleXLSXDrop(event) {
+  event.preventDefault();
+  document.getElementById('cd-xlsx-zone').classList.remove('drag-over');
+  const file = event.dataTransfer.files[0];
+  if (!file) return;
+  if (file.name.endsWith('.xlsx')) cdReadXLSX(file);
+  else if (file.name.endsWith('.csv')) {
+    const dt = new DataTransfer(); dt.items.add(file);
+    document.getElementById('cd-xlsx-input').files = dt.files;
+    cdHandleFile(document.getElementById('cd-xlsx-input'));
+  }
+}
+
+function cdReadXLSX(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const wb = XLSX.read(new Uint8Array(e.target.result), {type:'array', cellDates:true});
+      const findSheet = name => wb.SheetNames.find(n => n.trim().toLowerCase() === name.toLowerCase());
+
+      const dailySh = findSheet('Daily Statistics');
+      const genderSh = findSheet('Gender');
+      const ageSh = findSheet('Age');
+      const locSh = findSheet('Locations');
+      const intSh = findSheet('Interests');
+      const pubSh = findSheet('Publishers');
+
+      cdDailyData    = dailySh ? xlsxParseDaily(wb.Sheets[dailySh]) : cdDailyData;
+      const genderBd = genderSh ? xlsxParseBreakdown(wb.Sheets[genderSh]) : null;
+      const ageBd    = ageSh    ? xlsxParseBreakdown(wb.Sheets[ageSh])    : null;
+      const intBd    = intSh    ? xlsxParseBreakdown(wb.Sheets[intSh])    : null;
+      cdBreakdowns   = [genderBd, ageBd, intBd].filter(Boolean);
+      cdLocations    = locSh ? xlsxParseLocations(wb.Sheets[locSh]) : null;
+      cdPublishers   = pubSh ? xlsxParsePublishers(wb.Sheets[pubSh]) : null;
+
+      saveCampaignReport(currentCampaignId, cdDailyData, cdBreakdowns, cdLocations, cdPublishers);
+      renderCdReport(CAMPAIGNS.find(x=>x.id===currentCampaignId));
+      showToast(`✓ ${wb.SheetNames.length} sheets imported`);
+    } catch(err) {
+      showToast('Error reading file — check format', '#DC2626');
+      console.error(err);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// ─── XLSX PARSERS ───
+function xlsxRows(sheet) {
+  return XLSX.utils.sheet_to_json(sheet, {header:1, defval:null, raw:true});
+}
+
+function xlsxFmtDate(d) {
+  if (!d) return '';
+  if (d instanceof Date) return `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`;
+  return String(d);
+}
+
+function xlsxParseDaily(sheet) {
+  const rows = xlsxRows(sheet);
+  const campaignName = rows[0]?.[0] || 'Campaign Report';
+  const totalBudget  = rows[1]?.[11] || 0;
+  let kpiTarget = 0, kpiPct = 0;
+  for (let i = 2; i < Math.min(8, rows.length); i++) {
+    const cell = String(rows[i]?.[10] || '').toLowerCase();
+    if (cell.includes('kpi') && !cell.includes('%') && !cell.includes('of')) kpiTarget = rows[i][11] || 0;
+    if (cell.includes('% of')) kpiPct = ((rows[i][11] || 0)) * 100;
+  }
+  const dataRows = [];
+  for (let i = 2; i < rows.length; i++) {
+    const r = rows[i]; if (!r?.[0]) continue;
+    const dateStr = xlsxFmtDate(r[0]);
+    if (dateStr.toLowerCase().includes('total')) break;
+    dataRows.push({
+      date: dateStr,
+      reach: r[1]||0, impressions: r[2]||0, clicks: r[3]||0,
+      ctr: (r[4]||0)*100, sessions: r[5]||0, cr: (r[6]||0)*100,
+      cps: r[7]||0, spend: r[8]||0,
+    });
+  }
+  const totals = dataRows.reduce((a,r) => ({
+    reach:a.reach+r.reach, impressions:a.impressions+r.impressions,
+    clicks:a.clicks+r.clicks, sessions:a.sessions+r.sessions, spend:a.spend+r.spend, cps:r.cps,
+  }), {reach:0,impressions:0,clicks:0,sessions:0,spend:0,cps:0});
+  totals.ctr = totals.impressions ? (totals.clicks/totals.impressions)*100 : 0;
+  totals.cr  = totals.clicks ? (totals.sessions/totals.clicks)*100 : 0;
+  return {type:'daily', campaignName, totalBudget, kpiTarget, kpiPct, kpiLabel:'KPI (Session)', dataRows, totals};
+}
+
+function xlsxParseBreakdown(sheet) {
+  const rows = xlsxRows(sheet);
+  const headers  = rows[1] || [];
+  const dimension = String(headers[0]||'Dimension').trim();
+  const data = rows.slice(2).filter(r => r?.[0] && !String(r[0]).toLowerCase().includes('total'))
+    .map(r => ({label:String(r[0]).trim(), reach:r[1]||0, impressions:r[2]||0, clicks:r[3]||0, ctr:(r[4]||0)*100}));
+  return {type:'breakdown', dimension, metric:'impressions', data, headers};
+}
+
+function xlsxParseLocations(sheet) {
+  const rows = xlsxRows(sheet);
+  const locMap = {};
+  let curLoc = null;
+  for (let i = 2; i < rows.length; i++) {
+    const r = rows[i]; if (!r) continue;
+    if (r[0]) curLoc = String(r[0]).trim();
+    if (!curLoc || curLoc.toLowerCase().includes('total')) continue;
+    if (!locMap[curLoc]) locMap[curLoc] = {label:curLoc, reach:0, impressions:0, clicks:0};
+    locMap[curLoc].reach       += r[2]||0;
+    locMap[curLoc].impressions += r[3]||0;
+    locMap[curLoc].clicks      += r[4]||0;
+  }
+  const data = Object.values(locMap).map(l => ({...l, ctr: l.impressions?(l.clicks/l.impressions)*100:0}));
+  return {type:'breakdown', dimension:'Location', metric:'impressions', data, headers:['Location','Reach','Impressions','Clicks','CTR, %']};
+}
+
+function xlsxParsePublishers(sheet) {
+  const rows = xlsxRows(sheet);
+  return rows.slice(2).filter(r => r?.[0] && !String(r[0]).toLowerCase().includes('total'))
+    .map(r => ({
+      domain: String(r[0]).trim(), reach:r[1]||0, impressions:r[2]||0, clicks:r[3]||0,
+      ctr: (r[4]||0)*100, exchange:'Direct', type:'Publisher',
+      winRate:0, cpm:0, view:0, bs:99,
+    }));
+}
+
+function cdClearReport() {
+  if (!confirm('Clear all report data for this campaign?')) return;
+  try { localStorage.removeItem(`dsp_cr_${currentCampaignId}`); } catch(e) {}
+  cdDailyData = null; cdBreakdowns = [];
+  renderCdReport(CAMPAIGNS.find(x=>x.id===currentCampaignId));
+}
+
+function cdExportCSV() {
+  if (!cdDailyData) return;
+  const d = cdDailyData;
+  const rows = [['Date','Reach','Impressions','Clicks','CTR%','Sessions','CR%','CPS_IDR','Spend_IDR'],
+    ...d.dataRows.map(r=>[r.date,r.reach,r.impressions,r.clicks,r.ctr,r.sessions,r.cr,r.cps,r.spend]),
+    ['Total',d.totals.reach,d.totals.impressions,d.totals.clicks,d.totals.ctr,d.totals.sessions,d.totals.cr,'',d.totals.spend]];
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(rows.map(r=>r.join(',')).join('\n'));
+  a.download='campaign-report.csv'; a.click();
+}
+
+function renderCdAudience() {
+  const el = document.getElementById('cd-audience-content');
+  if (!el) return;
+  const ageBd = cdBreakdowns.find(b => b.dimension.toLowerCase().includes('age'));
+  const genderBd = cdBreakdowns.find(b => b.dimension.toLowerCase().includes('gender'));
+  const otherBds = cdBreakdowns.filter(b => !b.dimension.toLowerCase().includes('age') && !b.dimension.toLowerCase().includes('gender'));
+
+  if (!cdBreakdowns.length) {
+    el.innerHTML = `<div class="card" style="padding:48px 32px;text-align:center">
+      <div style="font-size:14px;font-weight:600;color:#bbb;margin-bottom:8px">No audience data yet</div>
+      <div style="font-size:12.5px;color:#ccc;max-width:340px;margin:0 auto">Upload a breakdown CSV in the <span onclick="switchCampaignTab('report',document.querySelector('#cd-tabs .ftab:nth-child(2)'))" style="color:var(--ac);cursor:pointer;font-weight:600">Report Data</span> tab to see audience insights.</div>
+    </div>`; return;
+  }
+
+  let html = `<div class="grid-${ageBd&&genderBd?'2':'1' }" style="margin-bottom:10px">`;
+  if (ageBd) html += `<div class="card"><div class="sec-head"><div class="sec-title">Age Breakdown</div></div><div class="chart-box" style="height:200px"><canvas id="cd-chart-age"></canvas></div></div>`;
+  if (genderBd) html += `<div class="card"><div class="sec-head"><div class="sec-title">Gender Split</div></div><div class="chart-box" style="height:200px"><canvas id="cd-chart-gender"></canvas></div></div>`;
+  html += '</div>';
+  if (otherBds.length) html += `<div class="grid-3">${otherBds.map((bd,i)=>`<div class="card"><div class="sec-head"><div class="sec-title">${bd.dimension}</div></div><div class="chart-box" style="height:180px"><canvas id="cd-chart-bd-${i}"></canvas></div></div>`).join('')}</div>`;
+  el.innerHTML = html;
+
+  setTimeout(() => {
+    const renderBd = (bd, canvasId) => {
+      if (!document.getElementById(canvasId)) return;
+      const vals = bd.data.map(r=>r[bd.metric]||r[bd.metric?.toLowerCase()]||r['impressions']||0);
+      const total = vals.reduce((a,v)=>a+v,0)||1;
+      initChart(canvasId, {type:vals.length<=5?'doughnut':'bar',
+        data:{labels:bd.data.map(r=>r.label),datasets:[{data:vals,
+          backgroundColor:vals.length<=5?[AC,'#111','#F5B8A9','#D1D5DB','#E5E5E5']:vals.map((_,j)=>j%2===0?AC:'#E5E5E5'),
+          borderWidth:0,borderRadius:vals.length>5?4:0,borderSkipped:false}]},
+        options:{...CHART_DEFAULTS,cutout:vals.length<=5?'60%':undefined,
+          plugins:{...CHART_DEFAULTS.plugins,legend:vals.length<=5?{display:true,position:'bottom',labels:{font:{size:10,family:'Inter'},color:'#555',padding:8,
+            generateLabels:chart=>chart.data.labels.map((l,j)=>({text:`${l} (${((vals[j]/total)*100).toFixed(0)}%)`,fillStyle:chart.data.datasets[0].backgroundColor[j],hidden:false,index:j}))
+          }}:{display:false}},
+          scales:vals.length<=5?{}:{x:{grid:{color:'#F8F8F8'},ticks:{font:{size:10,family:'Inter'},color:'#bbb'}},y:{grid:{display:false},ticks:{font:{size:10,family:'Inter'},color:'#555'}}}
+        }
+      });
+    };
+    if (ageBd) renderBd(ageBd,'cd-chart-age');
+    if (genderBd) renderBd(genderBd,'cd-chart-gender');
+    otherBds.forEach((bd,i) => renderBd(bd,`cd-chart-bd-${i}`));
+  }, 80);
+}
+
+function renderCdInventory(filter) {
+  cdInvFilter = filter;
+  const el = document.getElementById('cd-inventory-wrap');
+  if (!el) return;
+
+  // Use real uploaded publishers if available, else mock
+  if (cdPublishers && cdPublishers.length) {
+    const sorted = [...cdPublishers].sort((a,b) => b.impressions - a.impressions);
+    const rows = sorted.map(p => `<tr>
+      <td style="font-weight:600;color:#111">${p.domain}</td>
+      <td>${fmt.num(p.impressions)}</td>
+      <td>${fmt.num(p.reach)}</td>
+      <td>${fmt.num(p.clicks)}</td>
+      <td>${p.ctr.toFixed(2)}%</td>
+    </tr>`).join('');
+    el.innerHTML = `<table class="dt"><thead><tr><th>Publisher</th><th>Impressions</th><th>Reach</th><th>Clicks</th><th>CTR</th></tr></thead><tbody>${rows}</tbody></table>`;
+  } else {
+    const data = filter==='all' ? PUBLISHERS : PUBLISHERS.filter(p=>p.exchange===filter || (filter==='Other'&&!['Xandr','Google AdX'].includes(p.exchange)));
+    const rows = data.map(p=>`<tr>
+      <td style="font-weight:600;color:#111">${p.domain}</td>
+      <td><span class="tag">${p.exchange}</span></td><td><span class="tag">${p.type}</span></td>
+      <td>${fmt.num(p.impr)}</td><td>${p.winRate.toFixed(1)}%</td>
+      <td>${fmt.cpm(p.cpm)}</td><td>${p.view>0?fmt.pct(p.view):'—'}</td>
+      <td style="color:${bsColor(p.bs)};font-weight:600">${p.bs.toFixed(1)}</td>
+    </tr>`).join('');
+    el.innerHTML = `<table class="dt"><thead><tr><th>Domain</th><th>Exchange</th><th>Type</th><th>Impressions</th><th>Win Rate</th><th>CPM</th><th>Viewability</th><th>Brand Safety</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
+}
+
+function cdFilterInventory(f, btn) {
+  document.querySelectorAll('#cd-inv-tabs .ftab').forEach(b=>b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderCdInventory(f);
+}
+
+function renderCdGeoDevice() {
+  cdGeoTab = 'geography';
+  document.getElementById('cd-geo-geography').style.display = 'block';
+  document.getElementById('cd-geo-device').style.display = 'none';
+
+  const geoEl = document.getElementById('cd-geo-table');
+  if (cdLocations && cdLocations.data?.length) {
+    // Real location data from XLSX
+    const locs = [...cdLocations.data].sort((a,b) => b.impressions - a.impressions);
+    const rows = locs.map(l=>`<tr>
+      <td style="font-weight:600;color:#111">${l.label}</td>
+      <td>${fmt.num(l.impressions)}</td><td>${fmt.num(l.reach)}</td>
+      <td>${fmt.num(l.clicks)}</td><td>${l.ctr.toFixed(2)}%</td>
+    </tr>`).join('');
+    if (geoEl) geoEl.innerHTML = `<table class="dt"><thead><tr><th>Location</th><th>Impressions</th><th>Reach</th><th>Clicks</th><th>CTR</th></tr></thead><tbody>${rows}</tbody></table>`;
+    setTimeout(() => {
+      const top = locs.slice(0,8);
+      initChart('cd-chart-geo',{type:'bar',data:{labels:top.map(l=>l.label),datasets:[{data:top.map(l=>l.impressions),backgroundColor:top.map((_,i)=>i%2===0?AC:'#111'),borderRadius:6,borderSkipped:false}]},options:{...CHART_DEFAULTS,indexAxis:'y',scales:{x:{grid:{color:'#F8F8F8'},ticks:{font:{size:10,family:'Inter'},color:'#bbb',callback:v=>fmt.num(v)}},y:{grid:{display:false},ticks:{font:{size:10,family:'Inter'},color:'#555'}}}}});
+    }, 50);
+  } else {
+    // Mock geo data
+    const rows = GEO.map(g=>`<tr>
+      <td><div style="font-weight:600;color:#111">${g.country}</div><div style="font-size:10.5px;color:#bbb">${g.code}</div></td>
+      <td>${fmt.num(g.impr)}</td><td>${fmt.money(g.spend)}</td>
+      <td>${fmt.pct(g.ctr)}</td><td>${g.conv.toLocaleString()}</td><td>${fmt.money(g.cpa)}</td>
+    </tr>`).join('');
+    if (geoEl) geoEl.innerHTML = `<table class="dt"><thead><tr><th>Country</th><th>Impressions</th><th>Spend</th><th>CTR</th><th>Conv</th><th>CPA</th></tr></thead><tbody>${rows}</tbody></table>`;
+    setTimeout(() => {
+      initChart('cd-chart-geo',{type:'bar',data:{labels:GEO.slice(0,6).map(g=>g.country),datasets:[{data:GEO.slice(0,6).map(g=>g.impr),backgroundColor:[AC,'#111',AC,'#111',AC,'#111'],borderRadius:6,borderSkipped:false}]},options:{...CHART_DEFAULTS,indexAxis:'y',scales:{x:{grid:{color:'#F8F8F8'},ticks:{font:{size:10,family:'Inter'},color:'#bbb',callback:v=>fmt.num(v)}},y:{grid:{display:false},ticks:{font:{size:10,family:'Inter'},color:'#555'}}}}});
+    }, 50);
+  }
+}
+
+function cdSwitchGeo(tab, btn) {
+  cdGeoTab = tab;
+  document.getElementById('cd-geo-geography').style.display = tab==='geography'?'block':'none';
+  document.getElementById('cd-geo-device').style.display = tab==='device'?'block':'none';
+  document.querySelectorAll('#cd-tab-geodevice .ftab').forEach(b=>b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  if (tab === 'device') {
+    setTimeout(() => {
+      const deviceData=[{label:'Mobile',val:'52%',raw:52},{label:'Desktop',val:'34%',raw:34},{label:'Tablet',val:'9%',raw:9},{label:'CTV',val:'5%',raw:5}];
+      const osData=[{label:'Android',raw:38},{label:'iOS',raw:28},{label:'Windows',raw:22},{label:'macOS',raw:8},{label:'Other',raw:4}];
+      const browserData=[{label:'Chrome',raw:54},{label:'Safari',raw:24},{label:'Firefox',raw:10},{label:'Samsung',raw:8},{label:'Other',raw:4}];
+      [[deviceData,'cd-chart-device','cd-legend-device'],[osData,'cd-chart-os','cd-legend-os'],[browserData,'cd-chart-browser','cd-legend-browser']].forEach(([data,chartId,legId])=>{
+        initChart(chartId,{type:'doughnut',data:{labels:data.map(d=>d.label),datasets:[{data:data.map(d=>d.raw),backgroundColor:[AC,'#111','#F5B8A9','#D1D5DB','#E5E5E5'],borderWidth:0,hoverOffset:4}]},options:{...CHART_DEFAULTS,cutout:'68%'}});
+        donutLegend(document.getElementById(legId),data.map((d,i)=>({label:d.label,val:(d.val||d.raw+'%')})),[AC,'#111','#F5B8A9','#D1D5DB','#E5E5E5']);
+      });
+    }, 50);
+  }
+}
+
+// ─── CAMPAIGN DETAIL PANEL (legacy — kept for reference) ───
+function openPanel(id) {
+  const c = CAMPAIGNS.find(x=>x.id===id);
+  if (!c) return;
+
+  document.getElementById('panel-name').textContent = c.name;
+  document.getElementById('panel-meta').textContent = `${c.type} · ${c.start} → ${c.end} · ${c.advertiser}`;
+
+  document.getElementById('panel-actions').innerHTML = `
+    <button class="btn btn-secondary btn-sm" onclick="togglePause(${c.id});updatePanelStatus(${c.id})">${c.status==='active'?'Pause Campaign':'Resume Campaign'}</button>
+    <button class="btn btn-secondary btn-sm">Duplicate</button>
+    <button class="btn btn-secondary btn-sm">Edit Settings</button>
+  `;
+
+  const p = pacing(c);
+  document.getElementById('panel-kpis').innerHTML = [
+    {label:'Spend',val:fmt.money(c.spend),sub:`of ${fmt.money(c.budget)}`},
+    {label:'Impressions',val:fmt.num(c.impr),sub:`CTR ${fmt.pct(c.ctr)}`},
+    {label:'CPM',val:fmt.cpm(c.cpm),sub:`Win rate ${c.winRate.toFixed(1)}%`},
+    {label:'Pacing',val:p.toFixed(0)+'%',sub:p>=90&&p<=110?'On track':p<80?'Underpacing':'Overpacing',col:pacingColor(p)},
+  ].map(k=>`<div class="card-sm" style="border:1px solid var(--border)">
+    <div style="font-size:10.5px;color:#999">${k.label}</div>
+    <div style="font-size:19px;font-weight:800;color:${k.col||'#111'};letter-spacing:-0.5px">${k.val}</div>
+    <div style="font-size:10.5px;color:#bbb">${k.sub}</div>
+  </div>`).join('');
+
+  const series = getDailySeries().slice(-14);
+  const existing = charts['chart-panel'];
+  if (existing) { existing.destroy(); delete charts['chart-panel']; }
+  setTimeout(() => {
+    initChart('chart-panel', {type:'line',data:{
+      labels:series.map(d=>d.label),
+      datasets:[{label:'Spend',data:series.map(d=>Math.round(d.spend*(c.spend/CAMPAIGNS.reduce((a,x)=>a+x.spend,0)))),borderColor:AC,backgroundColor:'rgba(232,96,76,0.08)',fill:true,tension:0.4,borderWidth:2,pointRadius:0}]
+    },options:{...CHART_DEFAULTS,scales:{x:{grid:{display:false},ticks:{font:{size:9,family:'Inter'},color:'#bbb',maxTicksLimit:7}},y:{grid:{color:'#F8F8F8'},ticks:{font:{size:9,family:'Inter'},color:'#bbb',callback:v=>'$'+fmt.num(v)}}}}});
+  }, 50);
+
+  const creatives = CREATIVES.filter(x=>x.campaign===c.name);
+  document.getElementById('panel-creatives').innerHTML = creatives.length
+    ? `<table class="dt" style="font-size:12px"><thead><tr><th>Name</th><th>Format</th><th>Impr</th><th>CTR</th></tr></thead><tbody>${creatives.map(cr=>`<tr><td style="font-weight:500">${cr.name}</td><td><span class="tag">${cr.format}</span></td><td>${fmt.num(cr.impr)}</td><td>${fmt.pct(cr.ctr)}</td></tr>`).join('')}</tbody></table>`
+    : '<div style="font-size:12px;color:#bbb;padding:8px 0">No creatives assigned</div>';
+
+  document.getElementById('panel-flight').innerHTML = `
+    <div class="mrow"><span style="color:#888">Start Date</span><span style="font-weight:600">${c.start}</span></div>
+    <div class="mrow"><span style="color:#888">End Date</span><span style="font-weight:600">${c.end}</span></div>
+    <div class="mrow"><span style="color:#888">Frequency Cap</span><span style="font-weight:600">${c.freq.toFixed(1)}x avg</span></div>
+    <div class="mrow"><span style="color:#888">Viewability</span><span style="font-weight:600">${c.view>0?fmt.pct(c.view):'N/A (Audio)'}</span></div>
+    <div class="mrow"><span style="color:#888">ROAS</span><span style="font-weight:600">${c.roas.toFixed(1)}x</span></div>
+  `;
+
+  document.getElementById('campaign-panel').classList.add('open');
+  document.getElementById('panel-overlay').classList.add('open');
+}
+
+function closePanel() {
+  document.getElementById('campaign-panel').classList.remove('open');
+  document.getElementById('panel-overlay').classList.remove('open');
+}
+
+function updatePanelStatus(id) {
+  const c = CAMPAIGNS.find(x=>x.id===id);
+  if (c) document.getElementById('panel-meta').textContent = `${c.type} · ${c.start} → ${c.end} · ${c.advertiser}`;
+}
+
+// ─── NOTIFICATIONS ───
+function toggleNotif() {
+  document.getElementById('notif-panel').classList.toggle('open');
+}
+document.addEventListener('click', e => {
+  const np = document.getElementById('notif-panel');
+  if (np.classList.contains('open') && !np.contains(e.target) && !e.target.closest('.header-icon-btn')) {
+    np.classList.remove('open');
+  }
+});
+
+// ─── SEARCH ───
+function globalSearch(q) {
+  if (!q) return;
+  const match = CAMPAIGNS.filter(c=>c.name.toLowerCase().includes(q.toLowerCase()));
+  if (match.length) { navigate('campaigns'); filterCampaigns('all', document.querySelector('#cmp-filter-tabs .ftab')); }
+}
+
+// ─── CAMPAIGN REPORT STATE ───
+let uploadedDailyData = null;
+let uploadedBreakdowns = []; // array of parsed breakdown objects
+
+// ─── CSV PARSER ───
+function parseCSVLine(line) {
+  const result = []; let curr = ''; let inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') { inQ = !inQ; }
+    else if (ch === ',' && !inQ) { result.push(curr.trim()); curr = ''; }
+    else { curr += ch; }
+  }
+  result.push(curr.trim());
+  return result;
+}
+
+function parseCSVText(text) {
+  return text.replace(/\r\n/g,'\n').replace(/\r/g,'\n').trim().split('\n').map(parseCSVLine);
+}
+
+function stripNum(s) { return parseInt((s||'').replace(/[^0-9]/g,''),10)||0; }
+function stripFloat(s) { return parseFloat((s||'').replace(/[^0-9.]/g,''))||0; }
+function stripPct(s) { return parseFloat((s||'').replace('%','').replace(/[^0-9.]/g,''))||0; }
+function parseIDRAmount(s) {
+  // "IDR 71,000,000.00" → 71000000  |  "2,765,900 IDR" → 2765900  |  "1,700 IDR" → 1700
+  return parseFloat((s||'').replace(/IDR/gi,'').trim().replace(/,/g,'')) || 0;
+}
+
+function fmtIDR(n) {
+  if (n >= 1e9) return 'IDR '+(n/1e9).toFixed(2)+'B';
+  if (n >= 1e6) return 'IDR '+(n/1e6).toFixed(2)+'M';
+  return 'IDR '+n.toLocaleString('id-ID');
+}
+
+function parseDailyCSV(rows) {
+  const campaignName = rows[0][0] || 'Campaign Report';
+  const totalBudget = parseIDRAmount((rows[1]||[])[11]||(rows[1]||[])[10]||'0');
+  // metadata embedded in col 10-11 of first few data rows
+  let kpiTarget = 0, kpiPct = 0, kpiLabel = 'Sessions';
+  for (let i = 1; i < Math.min(8, rows.length); i++) {
+    const r = rows[i];
+    const cell = (r[10]||'').toLowerCase();
+    // Only set kpiTarget if cell says "kpi" but NOT "% of" (avoid the percentage row overwriting)
+    if (cell.includes('kpi') && !cell.includes('%') && !cell.includes('of the')) {
+      kpiTarget = stripNum(r[11]); kpiLabel = r[10];
+    }
+    if (cell.includes('% of') || (cell.includes('kpi') && cell.includes('%'))) {
+      kpiPct = stripFloat(r[11]);
+    }
+  }
+
+  const dataRows = [];
+  let totalIdx = -1;
+  for (let i = 2; i < rows.length; i++) {
+    const r = rows[i];
+    if (!r[0]) continue;
+    if (r[0].toLowerCase() === 'total') { totalIdx = i; break; }
+    dataRows.push({
+      date: r[0], reach: stripNum(r[1]), impressions: stripNum(r[2]),
+      clicks: stripNum(r[3]), ctr: stripPct(r[4]), sessions: stripNum(r[5]),
+      cr: stripPct(r[6]), cps: parseIDRAmount(r[7]), spend: parseIDRAmount(r[8]),
+    });
+  }
+
+  const tr = totalIdx >= 0 ? rows[totalIdx] : null;
+  const totals = tr ? {
+    reach: stripNum(tr[1]), impressions: stripNum(tr[2]), clicks: stripNum(tr[3]),
+    ctr: stripPct(tr[4]), sessions: stripNum(tr[5]), cr: stripPct(tr[6]),
+    cps: parseIDRAmount(tr[7]), spend: parseIDRAmount(tr[8]),
+  } : dataRows.reduce((a,r) => ({
+    reach:a.reach+r.reach, impressions:a.impressions+r.impressions,
+    clicks:a.clicks+r.clicks, sessions:a.sessions+r.sessions, spend:a.spend+r.spend,
+    ctr: 0, cr: 0, cps: r.cps,
+  }), {reach:0,impressions:0,clicks:0,sessions:0,spend:0,ctr:0,cr:0,cps:0});
+
+  if (!totals.ctr && totals.impressions) totals.ctr = (totals.clicks/totals.impressions)*100;
+  if (!totals.cr && totals.clicks) totals.cr = (totals.sessions/totals.clicks)*100;
+
+  return { type:'daily', campaignName, totalBudget, kpiTarget, kpiPct, kpiLabel, dataRows, totals };
+}
+
+function parseBreakdownCSV(rows) {
+  // Auto-detect: first col is dimension (Age, Gender, Device, etc.)
+  const headers = rows[0].filter(h => h);
+  const dimension = headers[0] || 'Dimension';
+  const data = rows.slice(1).filter(r => r[0]).map(r => {
+    const obj = { label: r[0] };
+    headers.forEach((h, i) => { if (i > 0 && r[i]) obj[h] = stripNum(r[i]) || stripPct(r[i]); });
+    return obj;
+  });
+  // Pick primary metric (first numeric column)
+  const metric = headers[1] || 'Impressions';
+  return { type: 'breakdown', dimension, metric, data, headers };
+}
+
+// ─── UPLOAD HANDLERS ───
+function handleFileInput(input, type) {
+  const file = input.files[0];
+  if (!file) return;
+  readCSVFile(file, type);
+  input.value = ''; // reset so same file can be re-uploaded
+}
+
+function handleDrop(event, type) {
+  event.preventDefault();
+  document.getElementById(type==='daily'?'daily-upload-zone':'breakdown-upload-zone').classList.remove('drag-over');
+  const file = event.dataTransfer.files[0];
+  if (file && file.name.endsWith('.csv')) readCSVFile(file, type);
+}
+
+function readCSVFile(file, type) {
+  const targetClientId = currentClient?.isAdmin
+    ? document.getElementById('cr-client-selector')?.value
+    : currentClient?.id;
+
+  const reader = new FileReader();
+  reader.onload = e => {
+    const rows = parseCSVText(e.target.result);
+    if (type === 'daily') {
+      uploadedDailyData = parseDailyCSV(rows);
+      if (targetClientId) saveReportData(targetClientId, uploadedDailyData, uploadedBreakdowns);
+      document.getElementById('cr-upload-section').style.display = 'none';
+      document.getElementById('cr-data-section').style.display = 'block';
+      document.getElementById('daily-upload-zone').classList.add('has-data');
+      document.getElementById('nav-report-badge').style.display = 'inline-flex';
+      const hb = document.getElementById('cr-has-data-badge');
+      const nb = document.getElementById('cr-no-data-badge');
+      if (hb) hb.style.display = 'inline-flex';
+      if (nb) nb.style.display = 'none';
+      renderCampaignReport();
+    } else {
+      const bd = parseBreakdownCSV(rows);
+      const idx = uploadedBreakdowns.findIndex(b => b.dimension === bd.dimension);
+      if (idx >= 0) uploadedBreakdowns[idx] = bd; else uploadedBreakdowns.push(bd);
+      document.getElementById('breakdown-upload-zone').classList.add('has-data');
+      if (targetClientId) saveReportData(targetClientId, uploadedDailyData, uploadedBreakdowns);
+      renderBreakdownCharts();
+    }
+  };
+  reader.readAsText(file);
+}
+
+function clearReportData() {
+  const targetClientId = currentClient?.isAdmin
+    ? document.getElementById('cr-client-selector')?.value
+    : currentClient?.id;
+  if (targetClientId) clearReportDataForClient(targetClientId);
+  uploadedDailyData = null; uploadedBreakdowns = [];
+  document.getElementById('cr-upload-section').style.display = currentClient?.isAdmin ? 'block' : 'none';
+  document.getElementById('cr-data-section').style.display = 'none';
+  document.getElementById('daily-upload-zone').classList.remove('has-data');
+  document.getElementById('breakdown-upload-zone').classList.remove('has-data');
+  document.getElementById('nav-report-badge').style.display = 'none';
+  const hb = document.getElementById('cr-has-data-badge');
+  const nb = document.getElementById('cr-no-data-badge');
+  if (hb) hb.style.display = 'none';
+  if (nb && currentClient?.isAdmin) nb.style.display = 'inline';
+  if (!currentClient?.isAdmin) document.getElementById('cr-pending-section').style.display = 'block';
+}
+
+// ─── CAMPAIGN REPORT RENDERER ───
+function renderCampaignReport() {
+  if (!uploadedDailyData) return;
+  const d = uploadedDailyData;
+
+  // Header
+  document.getElementById('cr-campaign-name').textContent = d.campaignName;
+  document.getElementById('cr-campaign-meta').textContent =
+    `${d.dataRows.length} days · ${d.dataRows[0]?.date} → ${d.dataRows[d.dataRows.length-1]?.date} · Currency: IDR`;
+
+  // KPI cards
+  const t = d.totals;
+  const kpiCards = [
+    {label:'Sessions',val:t.sessions.toLocaleString(),sub:d.kpiTarget?`KPI: ${d.kpiTarget.toLocaleString()}`:'',color:d.kpiTarget&&t.sessions>=d.kpiTarget?'#16A34A':'#111'},
+    {label:'Impressions',val:fmt.num(t.impressions),sub:`${t.clicks.toLocaleString()} clicks`},
+    {label:'CTR',val:t.ctr.toFixed(2)+'%',sub:'Click-through rate'},
+    {label:'CR',val:t.cr.toFixed(2)+'%',sub:'Session conversion rate'},
+    {label:'Total Spend',val:fmtIDR(t.spend),sub:d.totalBudget?`Budget: ${fmtIDR(d.totalBudget)}`:''},
+    {label:'CPS',val:fmtIDR(t.cps||1700),sub:'Cost per session'},
+  ];
+  document.getElementById('cr-kpi-cards').innerHTML = kpiCards.map(k =>
+    `<div class="kpi-card"><div class="kpi-label">${k.label}</div>
+     <div class="kpi-value" style="font-size:18px;color:${k.color||'#111'}">${k.val}</div>
+     <div style="font-size:10.5px;color:#bbb;margin-top:4px">${k.sub||''}</div></div>`
+  ).join('');
+
+  // Progress section
+  const spendPct = d.totalBudget ? Math.min((t.spend/d.totalBudget)*100, 110) : 0;
+  const sessKpiPct = d.kpiTarget ? Math.min((t.sessions/d.kpiTarget)*100, 200) : 0;
+  const spendColor = spendPct > 100 ? '#DC2626' : spendPct > 85 ? '#D97706' : '#16A34A';
+  const sessColor = sessKpiPct >= 100 ? '#16A34A' : sessKpiPct >= 70 ? '#D97706' : '#DC2626';
+
+  document.getElementById('cr-progress-section').innerHTML = `
+    ${d.totalBudget ? `<div style="margin-bottom:18px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+        <span style="font-size:12px;font-weight:600;color:#555">Budget Utilisation</span>
+        <span style="font-size:12px;font-weight:700;color:${spendColor}">${spendPct.toFixed(1)}%</span>
+      </div>
+      <div class="prog-bg"><div class="prog-fill" style="width:${Math.min(spendPct,100)}%;background:${spendColor}"></div></div>
+      <div style="display:flex;justify-content:space-between;margin-top:4px">
+        <span style="font-size:10.5px;color:#bbb">Spent: ${fmtIDR(t.spend)}</span>
+        <span style="font-size:10.5px;color:#bbb">Budget: ${fmtIDR(d.totalBudget)}</span>
+      </div>
+    </div>` : ''}
+    ${d.kpiTarget ? `<div style="margin-bottom:18px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+        <span style="font-size:12px;font-weight:600;color:#555">KPI Achievement (Sessions)</span>
+        <span style="font-size:12px;font-weight:700;color:${sessColor}">${sessKpiPct.toFixed(1)}%</span>
+      </div>
+      <div class="prog-bg"><div class="prog-fill" style="width:${Math.min(sessKpiPct,100)}%;background:${sessColor}"></div></div>
+      <div style="display:flex;justify-content:space-between;margin-top:4px">
+        <span style="font-size:10.5px;color:#bbb">Achieved: ${t.sessions.toLocaleString()}</span>
+        <span style="font-size:10.5px;color:#bbb">Target: ${d.kpiTarget.toLocaleString()}</span>
+      </div>
+    </div>` : ''}
+    <div>
+      <div style="font-size:11.5px;font-weight:600;color:#bbb;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px">Summary</div>
+      <div class="stat-row"><span style="color:#888">Total Reach</span><span style="font-weight:600">${t.reach.toLocaleString()}</span></div>
+      <div class="stat-row"><span style="color:#888">Avg Daily Sessions</span><span style="font-weight:600">${Math.round(t.sessions/d.dataRows.length).toLocaleString()}</span></div>
+      <div class="stat-row"><span style="color:#888">Avg Daily Spend</span><span style="font-weight:600">${fmtIDR(Math.round(t.spend/d.dataRows.length))}</span></div>
+      <div class="stat-row"><span style="color:#888">Best Day (Sessions)</span><span style="font-weight:600">${(()=>{const best=d.dataRows.reduce((a,r)=>r.sessions>a.sessions?r:a,d.dataRows[0]);return `${best.date} · ${best.sessions.toLocaleString()}`;})()}</span></div>
+    </div>`;
+
+  // Total row badge
+  document.getElementById('cr-total-row-badge').textContent = `${d.dataRows.length} days · Total: ${t.sessions.toLocaleString()} sessions`;
+
+  // Table
+  renderDailyTable();
+
+  // Chart
+  setTimeout(() => updateDailyTrendChart(), 50);
+
+  // Breakdown if already uploaded
+  if (uploadedBreakdowns.length) renderBreakdownCharts();
+}
+
+function renderDailyTable() {
+  if (!uploadedDailyData) return;
+  const rows = uploadedDailyData.dataRows;
+  const t = uploadedDailyData.totals;
+  const rowsHtml = rows.map(r => `<tr>
+    <td style="font-weight:600;color:#111;white-space:nowrap">${r.date}</td>
+    <td>${r.reach.toLocaleString()}</td>
+    <td>${r.impressions.toLocaleString()}</td>
+    <td>${r.clicks.toLocaleString()}</td>
+    <td>${r.ctr.toFixed(2)}%</td>
+    <td><span style="font-weight:700;color:#111">${r.sessions.toLocaleString()}</span></td>
+    <td>${r.cr.toFixed(2)}%</td>
+    <td>${fmtIDR(r.cps)}</td>
+    <td>${fmtIDR(r.spend)}</td>
+  </tr>`).join('');
+
+  const totalRow = `<tr style="background:#FAFAFA;font-weight:700">
+    <td style="font-weight:800;color:#111">Total</td>
+    <td>${t.reach.toLocaleString()}</td>
+    <td>${t.impressions.toLocaleString()}</td>
+    <td>${t.clicks.toLocaleString()}</td>
+    <td>${t.ctr.toFixed(2)}%</td>
+    <td style="color:var(--ac)">${t.sessions.toLocaleString()}</td>
+    <td>${t.cr.toFixed(2)}%</td>
+    <td>—</td>
+    <td>${fmtIDR(t.spend)}</td>
+  </tr>`;
+
+  document.getElementById('cr-daily-table').innerHTML = `<table class="dt">
+    <thead><tr>
+      <th>Date</th><th>Reach</th><th>Impressions</th><th>Clicks</th>
+      <th>CTR</th><th>Sessions</th><th>CR</th><th>CPS</th><th>Spend (IDR)</th>
+    </tr></thead>
+    <tbody>${rowsHtml}${totalRow}</tbody>
+  </table>`;
+}
+
+function updateDailyTrendChart() {
+  if (!uploadedDailyData) return;
+  const metric = document.getElementById('daily-chart-metric')?.value || 'sessions';
+  const rows = uploadedDailyData.dataRows;
+  const labels = {sessions:'Sessions',impressions:'Impressions',clicks:'Clicks',reach:'Reach',spend:'Spend (IDR)',ctr:'CTR %',cr:'CR %'};
+  const vals = rows.map(r => r[metric]);
+  const avg = vals.reduce((a,v)=>a+v,0)/vals.length;
+
+  initChart('chart-daily-trend', {
+    type: 'bar',
+    data: {
+      labels: rows.map(r => r.date),
+      datasets: [{
+        type: 'bar', label: labels[metric], data: vals,
+        backgroundColor: vals.map(v => v >= avg ? AC : 'rgba(232,96,76,0.35)'),
+        borderRadius: 4, borderSkipped: false,
+      },{
+        type: 'line', label: '7-day avg',
+        data: vals.map((_, i) => {
+          const slice = vals.slice(Math.max(0,i-3), i+4);
+          return Math.round(slice.reduce((a,v)=>a+v,0)/slice.length);
+        }),
+        borderColor: '#111', borderWidth: 1.5, borderDash: [4,3],
+        fill: false, tension: 0.3, cubicInterpolationMode: 'monotone', pointRadius: 0,
+      }]
+    },
+    options: {
+      ...CHART_DEFAULTS,
+      scales: {
+        x: { grid:{display:false}, ticks:{font:{size:9,family:'Inter'},color:'#bbb',maxTicksLimit:10,maxRotation:30} },
+        y: { grid:{color:'#F8F8F8'}, ticks:{font:{size:10,family:'Inter'},color:'#bbb',
+          callback: v => metric==='spend'?fmtIDR(v):metric.includes('ctr')||metric==='cr'?v.toFixed(1)+'%':fmt.num(v)} },
+      }
+    }
+  });
+}
+
+function renderBreakdownCharts() {
+  if (!uploadedBreakdowns.length) return;
+  document.getElementById('cr-breakdown-section').style.display = 'block';
+  const wrap = document.getElementById('cr-breakdown-charts');
+  wrap.innerHTML = uploadedBreakdowns.map((bd,i) =>
+    `<div class="card">
+      <div class="sec-head"><div class="sec-title">${bd.dimension}</div></div>
+      <div class="chart-box" style="height:200px"><canvas id="chart-bd-${i}"></canvas></div>
+    </div>`
+  ).join('');
+
+  setTimeout(() => {
+    uploadedBreakdowns.forEach((bd, i) => {
+      const vals = bd.data.map(r => r[bd.metric] || 0);
+      const total = vals.reduce((a,v)=>a+v,0)||1;
+      initChart(`chart-bd-${i}`, {
+        type: vals.length <= 4 ? 'doughnut' : 'bar',
+        data: {
+          labels: bd.data.map(r => r.label),
+          datasets: [{
+            data: vals,
+            backgroundColor: vals.length <= 4
+              ? [AC,'#111','#F5B8A9','#D1D5DB','#E5E5E5']
+              : vals.map((_,j) => j%2===0?AC:'#E5E5E5'),
+            borderWidth: 0, borderRadius: vals.length > 4 ? 4 : 0, borderSkipped: false,
+          }]
+        },
+        options: {
+          ...CHART_DEFAULTS,
+          cutout: vals.length <= 4 ? '60%' : undefined,
+          indexAxis: vals.length > 4 && bd.data.length > 5 ? 'y' : undefined,
+          plugins: {
+            ...CHART_DEFAULTS.plugins,
+            legend: vals.length <= 4 ? {
+              display: true, position: 'bottom',
+              labels: { font:{size:10,family:'Inter'}, color:'#555', padding:8,
+                generateLabels: chart => chart.data.labels.map((l,j)=>({
+                  text:`${l} (${((vals[j]/total)*100).toFixed(0)}%)`,
+                  fillStyle: chart.data.datasets[0].backgroundColor[j], hidden:false, index:j
+                }))
+              }
+            } : {display:false},
+          },
+          scales: vals.length <= 4 ? {} : {
+            x:{grid:{color:'#F8F8F8'},ticks:{font:{size:10,family:'Inter'},color:'#bbb'}},
+            y:{grid:{display:false},ticks:{font:{size:10,family:'Inter'},color:'#555'}},
+          }
+        }
+      });
+    });
+  }, 80);
+}
+
+function exportCurrentCSV() {
+  if (!uploadedDailyData) return;
+  const d = uploadedDailyData;
+  const rows = [
+    ['Date','Reach','Impressions','Clicks','CTR%','Sessions','CR%','CPS_IDR','Spend_IDR'],
+    ...d.dataRows.map(r=>[r.date,r.reach,r.impressions,r.clicks,r.ctr,r.sessions,r.cr,r.cps,r.spend]),
+    ['Total',d.totals.reach,d.totals.impressions,d.totals.clicks,d.totals.ctr,d.totals.sessions,d.totals.cr,'',d.totals.spend],
+  ];
+  const csv = rows.map(r=>r.join(',')).join('\n');
+  const a = document.createElement('a'); a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download='campaign-report.csv'; a.click();
+}
+
+// ─── TOAST ───
+function showToast(msg, color='#16A34A') {
+  const t = document.createElement('div');
+  t.innerHTML = msg;
+  t.style.cssText = `position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:${color};color:#fff;padding:10px 20px;border-radius:999px;font-size:13px;font-weight:500;z-index:9999;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.15)`;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+// ─── PER-CLIENT REPORT STORAGE ───
+function saveReportData(clientId, daily, breakdowns) {
+  try { localStorage.setItem(`dsp_report_${clientId}`, JSON.stringify({daily, breakdowns: breakdowns||[]})); } catch(e) {}
+}
+function loadReportData(clientId) {
+  try { const r = localStorage.getItem(`dsp_report_${clientId}`); return r ? JSON.parse(r) : null; } catch(e) { return null; }
+}
+function clearReportDataForClient(clientId) {
+  try { localStorage.removeItem(`dsp_report_${clientId}`); } catch(e) {}
+}
+
+// ─── CAMPAIGN REPORT PAGE LOADER ───
+function populateCrClientSelector() {
+  const sel = document.getElementById('cr-client-selector');
+  if (!sel) return;
+  const prev = sel.value;
+  const active = CLIENTS.filter(c => !c.isAdmin && !c.archived);
+  sel.innerHTML = '<option value="">— Select a client account —</option>' +
+    active.map(c => `<option value="${c.id}" ${c.id===prev?'selected':''}>${c.name}</option>`).join('');
+}
+
+function loadCampaignReportPage() {
+  const isAdmin = currentClient?.isAdmin;
+  const els = {
+    bar: document.getElementById('cr-client-select-bar'),
+    upload: document.getElementById('cr-upload-section'),
+    data: document.getElementById('cr-data-section'),
+    pending: document.getElementById('cr-pending-section'),
+    hasBadge: document.getElementById('cr-has-data-badge'),
+    noBadge: document.getElementById('cr-no-data-badge'),
+  };
+  // Hide everything first
+  Object.values(els).forEach(el => { if (el) el.style.display = 'none'; });
+
+  if (isAdmin) {
+    els.bar.style.display = 'block';
+    populateCrClientSelector();
+    const clientId = document.getElementById('cr-client-selector')?.value;
+    if (!clientId) return; // just show the selector
+    const saved = loadReportData(clientId);
+    if (saved) {
+      uploadedDailyData = saved.daily;
+      uploadedBreakdowns = saved.breakdowns || [];
+      els.data.style.display = 'block';
+      els.hasBadge.style.display = 'inline-flex';
+      renderCampaignReport();
+    } else {
+      uploadedDailyData = null; uploadedBreakdowns = [];
+      els.upload.style.display = 'block';
+      els.noBadge.style.display = 'inline';
+    }
+  } else {
+    // Client view
+    const saved = loadReportData(currentClient.id);
+    if (saved) {
+      uploadedDailyData = saved.daily;
+      uploadedBreakdowns = saved.breakdowns || [];
+      els.data.style.display = 'block';
+      renderCampaignReport();
+    } else {
+      uploadedDailyData = null; uploadedBreakdowns = [];
+      els.pending.style.display = 'block';
+    }
+  }
+}
+
+function onCrClientChange() {
+  const clientId = document.getElementById('cr-client-selector')?.value;
+  const els = {
+    upload: document.getElementById('cr-upload-section'),
+    data: document.getElementById('cr-data-section'),
+    pending: document.getElementById('cr-pending-section'),
+    hasBadge: document.getElementById('cr-has-data-badge'),
+    noBadge: document.getElementById('cr-no-data-badge'),
+  };
+  [els.upload, els.data, els.pending].forEach(el => { if (el) el.style.display = 'none'; });
+  els.hasBadge.style.display = 'none'; els.noBadge.style.display = 'none';
+  if (!clientId) return;
+  const saved = loadReportData(clientId);
+  if (saved) {
+    uploadedDailyData = saved.daily;
+    uploadedBreakdowns = saved.breakdowns || [];
+    els.data.style.display = 'block';
+    els.hasBadge.style.display = 'inline-flex';
+    renderCampaignReport();
+  } else {
+    uploadedDailyData = null; uploadedBreakdowns = [];
+    els.upload.style.display = 'block';
+    els.noBadge.style.display = 'inline';
+  }
+}
+
+// ─── CLIENT STATE (archive) ───
+function saveClientState() {
+  const state = {};
+  CLIENTS.filter(c => !c.isAdmin && c.archived).forEach(c => { state[c.id] = {archived:true}; });
+  try { localStorage.setItem('dsp_client_state', JSON.stringify(state)); } catch(e) {}
+}
+function loadClientState() {
+  try {
+    const saved = localStorage.getItem('dsp_client_state');
+    if (!saved) return;
+    const state = JSON.parse(saved);
+    CLIENTS.forEach(c => { if (state[c.id]) c.archived = true; });
+  } catch(e) {}
+}
+
+function archiveClient(id) {
+  const c = CLIENTS.find(x => x.id === id);
+  if (!c) return;
+  if (!confirm(`Archive "${c.name}"?\n\nThey will no longer be able to log in. Their campaign data is preserved and still visible in your admin overview.`)) return;
+  c.archived = true;
+  saveClients(); saveClientState();
+  if (viewingClient?.id === id) { viewingClient = null; updateClientContext(); }
+  renderClientsTable();
+  rebuildClientSwitcher();
+  showToast(`${c.name} archived`, '#D97706');
+}
+
+function unarchiveClient(id) {
+  const c = CLIENTS.find(x => x.id === id);
+  if (!c) return;
+  c.archived = false;
+  saveClients(); saveClientState();
+  renderClientsTable();
+  rebuildClientSwitcher();
+  showToast(`${c.name} reactivated`, '#16A34A');
+}
+
+function rebuildClientSwitcher() {
+  const sel = document.getElementById('client-switcher');
+  if (!sel) return;
+  const active = CLIENTS.filter(c => !c.isAdmin && !c.archived);
+  sel.innerHTML = '<option value="">All Clients (Admin)</option>' +
+    active.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+  if (viewingClient && !viewingClient.archived) sel.value = viewingClient.id;
+  else if (viewingClient?.archived) { viewingClient = null; }
+}
+
+// ─── AUTH ───
+function fillLogin(email, pw) {
+  document.getElementById('login-email').value = email;
+  document.getElementById('login-password').value = pw;
+  document.getElementById('login-error').textContent = '';
+}
+
+function login() {
+  const email = document.getElementById('login-email').value.trim();
+  const pw = document.getElementById('login-password').value;
+  const client = CLIENTS.find(c => c.email === email && c.password === pw);
+  if (!client) { document.getElementById('login-error').textContent = 'Invalid email or password.'; return; }
+  if (client.archived) { document.getElementById('login-error').textContent = 'This account has been archived. Please contact Go Mobile.'; return; }
+  currentClient = client;
+  viewingClient = client.isAdmin ? null : client;
+  try { localStorage.setItem('dsp_session', client.id); } catch(e) {}
+  showDashboard();
+}
+
+function logout() {
+  currentClient = null;
+  viewingClient = null;
+  try { localStorage.removeItem('dsp_session'); } catch(e) {}
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-email').value = '';
+  document.getElementById('login-password').value = '';
+  document.getElementById('login-error').textContent = '';
+}
+
+function showDashboard() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  updateClientContext();
+  navigate('overview');
+}
+
+function updateClientContext() {
+  if (!currentClient) return;
+  const client = viewingClient || currentClient;
+  // Sidebar user info
+  document.getElementById('sidebar-name').textContent = client.name;
+  document.getElementById('sidebar-role').textContent = currentClient.isAdmin ? (viewingClient ? 'Viewing as client' : 'Agency Admin') : 'Client Portal';
+  document.getElementById('sidebar-initials').textContent = (viewingClient || currentClient).initials;
+  document.getElementById('sidebar-avatar').style.background = (viewingClient || currentClient).color;
+  // Admin banner
+  const banner = document.getElementById('client-banner');
+  if (currentClient.isAdmin) {
+    banner.style.display = 'flex';
+    document.getElementById('banner-dot').style.background = viewingClient ? viewingClient.color : '#111';
+    document.getElementById('banner-text').textContent = viewingClient ? `Viewing: ${viewingClient.name}` : 'Admin View — all clients';
+    rebuildClientSwitcher();
+  } else {
+    banner.style.display = 'none';
+  }
+  // Show/hide admin-only nav items
+  document.querySelectorAll('.admin-only').forEach(el => {
+    el.style.display = currentClient.isAdmin ? '' : 'none';
+  });
+  // Show report badge if client has uploaded data
+  const reportClientId = currentClient.isAdmin ? null : currentClient.id;
+  if (reportClientId && loadReportData(reportClientId)) {
+    document.getElementById('nav-report-badge').style.display = 'inline-flex';
+  }
+  // Header breadcrumb
+  document.getElementById('page-breadcrumb').textContent = `${client.name} · ${getClientCampaigns().filter(c=>c.status==='active').length} active campaigns`;
+}
+
+function adminSwitchClient(clientId) {
+  if (!currentClient?.isAdmin) return;
+  viewingClient = clientId ? CLIENTS.find(c => c.id === clientId) : null;
+  updateClientContext();
+  renderPage(currentPage);
+}
+
+// ─── DATA FILTERS ───
+function getClientCampaigns() {
+  if (!viewingClient) return CAMPAIGNS;
+  return CAMPAIGNS.filter(c => c.clientId === viewingClient.id);
+}
+
+function getClientCreatives() {
+  if (!viewingClient) return CREATIVES;
+  return CREATIVES.filter(c => c.clientId === viewingClient.id);
+}
+
+// ─── INIT ───
+(function init() {
+  loadCustomClients();
+  loadClientState();
+  let sessionId = null;
+  try { sessionId = localStorage.getItem('dsp_session'); } catch(e) {}
+  if (sessionId) {
+    const client = CLIENTS.find(c => c.id === sessionId);
+    if (client && !client.archived) {
+      currentClient = client;
+      viewingClient = client.isAdmin ? null : client;
+      showDashboard();
+      return;
+    }
+  }
+  document.getElementById('login-screen').style.display = 'flex';
+})();
+</script>
+</body>
+</html>
